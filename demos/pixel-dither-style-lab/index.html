@@ -1,0 +1,1998 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>3Desk Player — Demo 01 · 1-Bit Patterned Dither 3D Style Lab</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: #f5f5f3;
+    color: #171717;
+    font-family: 'Inter', 'Helvetica Neue', 'PingFang SC', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page-wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 20px 20px 36px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .demo-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #e2e2df;
+  }
+  .demo-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .demo-tag {
+    font-family: ui-monospace, 'JetBrains Mono', Consolas, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: #171717;
+    color: #ffffff;
+    text-transform: uppercase;
+  }
+  .demo-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+  .demo-keys {
+    font-family: ui-monospace, 'JetBrains Mono', Consolas, monospace;
+    font-size: 10.5px;
+    color: #71717a;
+  }
+
+  .lab-root {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* ── Top Preset Strip ─────────────────────────────────────────────── */
+  .preset-bar {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+  }
+  @media (max-width: 780px) {
+    .preset-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  .preset-btn {
+    appearance: none;
+    text-align: left;
+    cursor: pointer;
+    padding: 10px 11px;
+    border-radius: 8px;
+    border: 1px solid #e2e2df;
+    background: #ffffff;
+    color: #171717;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    transition: border-color 140ms ease, background-color 140ms ease, transform 120ms ease;
+  }
+  .preset-btn:hover {
+    background: #f4f4f5;
+    border-color: #a1a1aa;
+  }
+  .preset-btn[aria-pressed="true"] {
+    border-color: #171717;
+    box-shadow: inset 0 0 0 1px #171717;
+    background: #efefed;
+  }
+  .preset-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .preset-code {
+    font-family: ui-monospace, 'JetBrains Mono', Consolas, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    opacity: 0.7;
+  }
+  .swatch-pair {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .swatch-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 2px;
+    border: 1px solid rgba(0, 0, 0, 0.22);
+    flex-shrink: 0;
+  }
+  .preset-name {
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .preset-sub {
+    font-size: 10.5px;
+    color: #71717a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ── Scoped 3D Mockup Stage (Fixed Art-Directed Palette) ──────────── */
+  .stage-shell {
+    --m-paper: #ffffff;
+    --m-ink: #5384d6;
+    --m-accent: #5384d6;
+    --m-accent-fg: #ffffff;
+    --m-panel: rgba(255, 255, 255, 0.92);
+    --m-panel-solid: #ffffff;
+    --m-rule: rgba(83, 132, 214, 0.42);
+    --m-shadow: rgba(83, 132, 214, 0.22);
+
+    position: relative;
+    width: 100%;
+    height: clamp(460px, 60vh, 620px);
+    border-radius: 8px;
+    border: 1px solid #d4d4d8;
+    overflow: hidden;
+    background: var(--m-paper);
+    color: var(--m-ink);
+    user-select: none;
+    touch-action: none;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  }
+  @media (max-width: 640px) {
+    .stage-shell { height: 420px; }
+  }
+
+  #glCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    cursor: grab;
+  }
+  #glCanvas:active { cursor: grabbing; }
+
+  /* Subtle scoped frame chrome */
+  .stage-hud {
+    position: absolute;
+    inset: 0;
+    padding: 16px;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-family: ui-monospace, 'JetBrains Mono', Consolas, monospace;
+    transition: opacity 160ms ease;
+  }
+  .stage-shell[data-ui="pure"] .stage-hud-chrome {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .hud-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .hud-badge-group {
+    display: inline-flex;
+    align-items: stretch;
+    pointer-events: auto;
+    border: 1px solid var(--m-ink);
+    background: var(--m-panel);
+    box-shadow: 3px 3px 0 var(--m-shadow);
+  }
+  .hud-brand {
+    background: var(--m-ink);
+    color: var(--m-paper);
+    padding: 5px 9px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .hud-pulse {
+    width: 6px;
+    height: 6px;
+    background: var(--m-accent);
+    display: inline-block;
+  }
+  .hud-state {
+    padding: 5px 9px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--m-ink);
+    background: var(--m-panel);
+  }
+
+  .hud-right-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    pointer-events: auto;
+  }
+
+  .hud-btn {
+    appearance: none;
+    cursor: pointer;
+    font-family: ui-monospace, 'JetBrains Mono', Consolas, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 5px 8px;
+    border: 1px solid var(--m-ink);
+    background: var(--m-panel);
+    color: var(--m-ink);
+    box-shadow: 2px 2px 0 var(--m-shadow);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background-color 110ms ease, color 110ms ease, transform 90ms ease;
+  }
+  .hud-btn:hover {
+    background: var(--m-accent);
+    color: var(--m-accent-fg);
+  }
+  .hud-btn:active {
+    transform: translate(1px, 1px);
+  }
+  .hud-btn[data-active="true"] {
+    background: var(--m-ink);
+    color: var(--m-paper);
+  }
+
+  /* 1-Bit Pixel UI Chrome Override (Classic Mac / Playdate / Bitmap Border) */
+  .stage-shell[data-ui="pixel"] .hud-badge-group,
+  .stage-shell[data-ui="pixel"] .hud-btn,
+  .stage-shell[data-ui="pixel"] .hud-transport,
+  .stage-shell[data-ui="pixel"] .hud-rack-pill {
+    border: 2px solid var(--m-ink);
+    border-radius: 0;
+    background: var(--m-panel-solid);
+    box-shadow: 3px 3px 0 var(--m-ink);
+  }
+  .stage-shell[data-ui="pixel"] .hud-transport::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    height: 6px;
+    background-image: repeating-linear-gradient(
+      to right,
+      var(--m-ink) 0 2px,
+      transparent 2px 4px
+    );
+    opacity: 0.28;
+    pointer-events: none;
+  }
+  .stage-shell[data-ui="pixel"] .hud-transport {
+    padding-top: 13px;
+  }
+
+  /* Mid floating disc rack selector & zoom */
+  .hud-mid {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    pointer-events: none;
+    margin-top: auto;
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+  .hud-rack-pill {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 6px;
+    border: 1px solid var(--m-ink);
+    background: var(--m-panel);
+    box-shadow: 2px 2px 0 var(--m-shadow);
+  }
+  .rack-label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    opacity: 0.72;
+    padding: 0 4px;
+  }
+  .disc-chip {
+    appearance: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--m-ink);
+  }
+  .disc-chip:hover {
+    border-color: var(--m-ink);
+  }
+  .disc-chip[aria-pressed="true"] {
+    background: var(--m-accent);
+    color: var(--m-accent-fg);
+    border-color: var(--m-ink);
+  }
+
+  .cam-tools {
+    pointer-events: auto;
+    display: inline-flex;
+    gap: 4px;
+  }
+
+  .cam-hint {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 7px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    border: 1px solid var(--m-rule);
+    background: var(--m-panel);
+    color: var(--m-ink);
+    opacity: 0.85;
+  }
+
+  /* Bottom Transport Bar inside Stage */
+  .hud-transport {
+    position: relative;
+    pointer-events: auto;
+    border: 1px solid var(--m-ink);
+    background: var(--m-panel);
+    box-shadow: 4px 4px 0 var(--m-shadow);
+    padding: 9px 12px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+  }
+  @media (max-width: 680px) {
+    .hud-transport {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .hud-spec-wrap { display: none; }
+  }
+
+  .transport-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .t-btn {
+    appearance: none;
+    cursor: pointer;
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--m-ink);
+    background: var(--m-paper);
+    color: var(--m-ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .t-btn:hover {
+    background: var(--m-accent);
+    color: var(--m-accent-fg);
+  }
+  .t-btn.primary {
+    width: 32px;
+    background: var(--m-ink);
+    color: var(--m-paper);
+  }
+  .t-btn.primary:hover {
+    background: var(--m-accent);
+    color: var(--m-accent-fg);
+  }
+
+  .track-meta-col {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .track-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .track-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .track-lyric {
+    font-size: 10px;
+    opacity: 0.78;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 50%;
+  }
+  .progress-track {
+    position: relative;
+    height: 8px;
+    border: 1px solid var(--m-ink);
+    background: var(--m-paper);
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 34%;
+    background: var(--m-ink);
+    background-image: repeating-linear-gradient(
+      45deg,
+      var(--m-ink) 0 2px,
+      var(--m-accent) 2px 4px
+    );
+  }
+  .hud-spec-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  #miniSpec {
+    width: 72px;
+    height: 24px;
+    border: 1px solid var(--m-ink);
+    background: var(--m-paper);
+    image-rendering: pixelated;
+    display: block;
+  }
+  .silent-tag {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 3px 5px;
+    border: 1px solid var(--m-ink);
+    background: var(--m-paper);
+    color: var(--m-ink);
+    white-space: nowrap;
+  }
+
+  /* Pure mode floating restore button */
+  .pure-restore {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 4;
+    display: none;
+  }
+  .stage-shell[data-ui="pure"] .pure-restore {
+    display: inline-flex;
+  }
+
+  /* ── Parameter Lab Controls ───────────────────────────────────────── */
+  .lab-controls {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 8px;
+    border: 1px solid #e2e2df;
+    background: #ffffff;
+    color: #171717;
+  }
+  @media (max-width: 780px) {
+    .lab-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .ctrl-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .ctrl-label {
+    font-family: ui-monospace, 'JetBrains Mono', Consolas, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #71717a;
+    text-transform: uppercase;
+  }
+  .seg-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .seg-btn {
+    appearance: none;
+    cursor: pointer;
+    font-family: ui-monospace, 'JetBrains Mono', Consolas, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 5px;
+    border: 1px solid #d4d4d8;
+    background: #fafafa;
+    color: #171717;
+    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+  }
+  .seg-btn:hover {
+    background: #f4f4f5;
+  }
+  .seg-btn[aria-pressed="true"] {
+    background: #171717;
+    color: #ffffff;
+    border-color: #171717;
+  }
+
+  /* ── Live Dither Pattern Screen Anatomy Strip ─────────────────────── */
+  .ramp-box {
+    padding: 14px 16px;
+    border-radius: 8px;
+    border: 1px solid #e2e2df;
+    background: #ffffff;
+    color: #171717;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .ramp-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .ramp-title {
+    font-family: ui-monospace, 'JetBrains Mono', Consolas, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .ramp-meta {
+    font-family: ui-monospace, 'JetBrains Mono', Consolas, monospace;
+    font-size: 10.5px;
+    color: #71717a;
+  }
+  #rampCanvas {
+    width: 100%;
+    height: 56px;
+    border-radius: 4px;
+    border: 1px solid #d4d4d8;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    display: block;
+  }
+  .ramp-ticks {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+    font-family: ui-monospace, 'JetBrains Mono', Consolas, monospace;
+    font-size: 9.5px;
+    color: #71717a;
+  }
+  .ramp-ticks span:nth-child(2),
+  .ramp-ticks span:nth-child(3),
+  .ramp-ticks span:nth-child(4),
+  .ramp-ticks span:nth-child(5) { text-align: center; }
+  .ramp-ticks span:last-child { text-align: right; }
+
+  .fallback-note {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    font-family: ui-monospace, 'JetBrains Mono', Consolas, monospace;
+    font-size: 12px;
+    background: var(--m-paper);
+    color: var(--m-ink);
+  }
+</style>
+</head>
+<body>
+<div class="page-wrap">
+  <header class="demo-header">
+    <div class="demo-heading">
+      <span class="demo-tag">3DESK DEMO 01</span>
+      <h1 class="demo-title">1-Bit Patterned Dither 3D Style Lab</h1>
+    </div>
+    <span class="demo-keys">DRAG: ORBIT · WHEEL: ZOOM · SPACE: SPIN · E: EJECT · 1-5: PRESETS</span>
+  </header>
+
+  <div class="lab-root">
+    <!-- 1. Five Curated Visual Direction Presets -->
+    <div class="preset-bar" role="group" aria-label="Visual style presets">
+      <button class="preset-btn" data-preset="sky1bit" aria-pressed="true" type="button">
+        <div class="preset-top">
+          <span class="preset-code">01 · REF #1</span>
+          <span class="swatch-pair">
+            <span class="swatch-dot" style="background:#FFFFFF"></span>
+            <span class="swatch-dot" style="background:#5384D6"></span>
+          </span>
+        </div>
+        <span class="preset-name">晴空 1-Bit 原味</span>
+        <span class="preset-sub">白纸 × 晴空蓝 · X/+ 网点</span>
+      </button>
+
+      <button class="preset-btn" data-preset="tunicate" aria-pressed="false" type="button">
+        <div class="preset-top">
+          <span class="preset-code">02 · HYBRID</span>
+          <span class="swatch-pair">
+            <span class="swatch-dot" style="background:#F6F8EC"></span>
+            <span class="swatch-dot" style="background:#554777"></span>
+            <span class="swatch-dot" style="background:#F0F9C3"></span>
+          </span>
+        </div>
+        <span class="preset-name">紫墨 × 荧光柠</span>
+        <span class="preset-sub">沿用项目色板 · 瑞士+像素</span>
+      </button>
+
+      <button class="preset-btn" data-preset="lime1bit" aria-pressed="false" type="button">
+        <div class="preset-top">
+          <span class="preset-code">03 · 1-BIT</span>
+          <span class="swatch-pair">
+            <span class="swatch-dot" style="background:#F0F9C3"></span>
+            <span class="swatch-dot" style="background:#554777"></span>
+          </span>
+        </div>
+        <span class="preset-name">纯荧光柠双色</span>
+        <span class="preset-sub">严格 2 色 · 复古掌机质感</span>
+      </button>
+
+      <button class="preset-btn" data-preset="cobalt" aria-pressed="false" type="button">
+        <div class="preset-top">
+          <span class="preset-code">04 · BLUE+LIME</span>
+          <span class="swatch-pair">
+            <span class="swatch-dot" style="background:#F7FAFF"></span>
+            <span class="swatch-dot" style="background:#3B6FD8"></span>
+            <span class="swatch-dot" style="background:#F0F9C3"></span>
+          </span>
+        </div>
+        <span class="preset-name">钴蓝晴空 × 柠绿</span>
+        <span class="preset-sub">参考图蓝调 + 激光高光点缀</span>
+      </button>
+
+      <button class="preset-btn" data-preset="mac84" aria-pressed="false" type="button">
+        <div class="preset-top">
+          <span class="preset-code">05 · MONO</span>
+          <span class="swatch-pair">
+            <span class="swatch-dot" style="background:#F4F2EA"></span>
+            <span class="swatch-dot" style="background:#1F1C26"></span>
+          </span>
+        </div>
+        <span class="preset-name">Mac 1984 版画</span>
+        <span class="preset-sub">暖纸碳黑 · 经典像素窗口</span>
+      </button>
+    </div>
+
+    <!-- 2. Live Interactive 3D Dithered Optical Deck Viewport -->
+    <div class="stage-shell" id="stageShell" data-ui="swiss">
+      <canvas id="glCanvas" aria-label="Interactive 1-bit dithered 3D optical disc player stage"></canvas>
+      <div class="fallback-note" id="fallbackNote">WebGL2 unavailable in this context.</div>
+
+      <button class="hud-btn pure-restore" id="restoreUiBtn" type="button">SHOW HUD</button>
+
+      <div class="stage-hud stage-hud-chrome">
+        <!-- Top HUD row -->
+        <div class="hud-top">
+          <div class="hud-badge-group">
+            <span class="hud-brand">
+              <span class="hud-pulse" id="hudPulse"></span>
+              TUNICATE // 3D PIXEL
+            </span>
+            <span class="hud-state" id="hudState">SPINNING · X/+ 2PX</span>
+          </div>
+
+          <div class="hud-right-tools">
+            <button class="hud-btn" id="ejectBtn" data-active="false" type="button">
+              <span>▲ EJECT DISC</span>
+            </button>
+            <button class="hud-btn" id="resetCamBtn" type="button">RESET VIEW</button>
+          </div>
+        </div>
+
+        <!-- Mid row: Disc Collection Rack switcher & Zoom -->
+        <div class="hud-mid">
+          <div class="hud-rack-pill" role="group" aria-label="Playlist discs">
+            <span class="rack-label">RACK //</span>
+            <button class="disc-chip" data-disc="0" aria-pressed="true" type="button">01 CUMULUS</button>
+            <button class="disc-chip" data-disc="1" aria-pressed="false" type="button">02 TUNICATE</button>
+            <button class="disc-chip" data-disc="2" aria-pressed="false" type="button">03 STROBE</button>
+          </div>
+
+          <div class="cam-tools">
+            <span class="cam-hint">DRAG ORBIT</span>
+            <button class="hud-btn" id="zoomInBtn" type="button" title="Zoom in">＋</button>
+            <button class="hud-btn" id="zoomOutBtn" type="button" title="Zoom out">－</button>
+          </div>
+        </div>
+
+        <!-- Bottom Transport Bar Mockup -->
+        <div class="hud-transport">
+          <div class="transport-controls">
+            <button class="t-btn" id="prevBtn" type="button" title="Previous disc" aria-label="Previous disc">
+              <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor"><rect x="1" y="2" width="2" height="8"/><polygon points="11,2 4,6 11,10"/></svg>
+            </button>
+            <button class="t-btn primary" id="playBtn" type="button" title="Play / Pause spin" aria-label="Play or pause">
+              <svg id="playIcon" width="11" height="11" viewBox="0 0 12 12" fill="currentColor"><rect x="2" y="2" width="3" height="8"/><rect x="7" y="2" width="3" height="8"/></svg>
+            </button>
+            <button class="t-btn" id="nextBtn" type="button" title="Next disc" aria-label="Next disc">
+              <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor"><polygon points="1,2 8,6 1,10"/><rect x="9" y="2" width="2" height="8"/></svg>
+            </button>
+          </div>
+
+          <div class="track-meta-col">
+            <div class="track-row">
+              <span class="track-title" id="trackTitle">01 · CUMULUS ARCHIVE — SKYLINE FIELD</span>
+              <span class="track-lyric" id="trackLyric">♪ drifting across 1-bit clouds</span>
+            </div>
+            <div class="progress-track" id="progressTrack" title="Click to scrub disc position">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+          </div>
+
+          <div class="hud-spec-wrap">
+            <canvas id="miniSpec" width="36" height="12"></canvas>
+            <span class="silent-tag">SILENT</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Real-time Dither & Style Parameter Controls -->
+    <div class="lab-controls">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Dither Screen 网点算法</span>
+        <div class="seg-row" data-group="dither">
+          <button class="seg-btn" data-val="0" aria-pressed="true" type="button">X/+ 图案</button>
+          <button class="seg-btn" data-val="1" aria-pressed="false" type="button">Bayer 4×4</button>
+          <button class="seg-btn" data-val="2" aria-pressed="false" type="button">Bayer 8×8</button>
+          <button class="seg-btn" data-val="3" aria-pressed="false" type="button">印刷网点</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">Pixel Scale 像素颗粒</span>
+        <div class="seg-row" data-group="scale">
+          <button class="seg-btn" data-val="1" aria-pressed="false" type="button">1px</button>
+          <button class="seg-btn" data-val="2" aria-pressed="true" type="button">2px</button>
+          <button class="seg-btn" data-val="3" aria-pressed="false" type="button">3px</button>
+          <button class="seg-btn" data-val="4" aria-pressed="false" type="button">4px</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">Backdrop 3D 场景背景</span>
+        <div class="seg-row" data-group="backdrop">
+          <button class="seg-btn" data-val="0" aria-pressed="true" type="button">晴空云层</button>
+          <button class="seg-btn" data-val="1" aria-pressed="false" type="button">云天+制图台</button>
+          <button class="seg-btn" data-val="2" aria-pressed="false" type="button">纯瑞士网格</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">UI Chrome &amp; Ink Outline</span>
+        <div class="seg-row" data-group="ui">
+          <button class="seg-btn" data-val="swiss" aria-pressed="true" type="button">瑞士极简</button>
+          <button class="seg-btn" data-val="pixel" aria-pressed="false" type="button">1-Bit 像素窗</button>
+          <button class="seg-btn" data-val="pure" aria-pressed="false" type="button">纯 3D</button>
+          <button class="seg-btn" id="outlineToggle" aria-pressed="true" type="button">1px 描边</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Live 1-Bit Tone Screen Anatomy Strip -->
+    <div class="ramp-box">
+      <div class="ramp-header">
+        <span class="ramp-title">Live Tone-Screen Ramp // 当前网点明暗阶梯实时剖面</span>
+        <span class="ramp-meta" id="rampMeta">Pattern: X/+ Cross-Stitch · Scale: 2px · 1-Bit Ink #5384D6 / Paper #FFFFFF</span>
+      </div>
+      <canvas id="rampCanvas"></canvas>
+      <div class="ramp-ticks" id="rampTicks">
+        <span>100% 亮白</span>
+        <span>稀疏星点</span>
+        <span>× 十字绣暗面</span>
+        <span>50% 棋盘晴空</span>
+        <span>+ 阴刻云丝</span>
+        <span>0% 实色墨</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const TRACKS = [
+    {
+      code: '01',
+      title: '01 · CUMULUS ARCHIVE — SKYLINE FIELD',
+      lyrics: [
+        '♪ drifting across 1-bit clouds',
+        '♪ cerulean checkerboard horizon',
+        '♪ optical beam tracing silent grooves',
+        '♪ cross-stitch shadows on white cumulus'
+      ]
+    },
+    {
+      code: '02',
+      title: '02 · TUNICATE SUITE — SWISS GRID NO.4',
+      lyrics: [
+        '♪ precision spindle at origin (0, 0, 0)',
+        '♪ mechanical sled tracking track 02',
+        '♪ rationalist vellum meets pixel halftone',
+        '♪ tactile polycarbonate in daylight'
+      ]
+    },
+    {
+      code: '03',
+      title: '03 · PHASE MODULATION — STROBE DISC',
+      lyrics: [
+        '♪ 45 RPM optical strobe calibration',
+        '♪ anisotropic sheen in ordered dither',
+        '♪ three standing sleeves in the playlist rack',
+        '♪ crisp 1px silhouette over moving sky'
+      ]
+    }
+  ];
+
+  const PRESETS = {
+    sky1bit: {
+      name: 'Sky 1-Bit',
+      paper: '#FFFFFF',
+      ink: '#5384D6',
+      accent: '#5384D6',
+      accentFg: '#FFFFFF',
+      useAccent: 0.0,
+      dither: 0,
+      scale: 2,
+      backdrop: 0,
+      ui: 'swiss',
+      outline: 1
+    },
+    tunicate: {
+      name: 'Tunicate Hybrid',
+      paper: '#F6F8EC',
+      ink: '#554777',
+      accent: '#F0F9C3',
+      accentFg: '#2C2342',
+      useAccent: 1.0,
+      dither: 0,
+      scale: 2,
+      backdrop: 1,
+      ui: 'swiss',
+      outline: 1
+    },
+    lime1bit: {
+      name: 'Lime 1-Bit',
+      paper: '#F0F9C3',
+      ink: '#554777',
+      accent: '#554777',
+      accentFg: '#F0F9C3',
+      useAccent: 0.0,
+      dither: 0,
+      scale: 2,
+      backdrop: 0,
+      ui: 'pixel',
+      outline: 1
+    },
+    cobalt: {
+      name: 'Cobalt × Lime',
+      paper: '#F7FAFF',
+      ink: '#3B6FD8',
+      accent: '#F0F9C3',
+      accentFg: '#1D3570',
+      useAccent: 1.0,
+      dither: 0,
+      scale: 2,
+      backdrop: 1,
+      ui: 'swiss',
+      outline: 1
+    },
+    mac84: {
+      name: 'Mac 1984 Mono',
+      paper: '#F4F2EA',
+      ink: '#1F1C26',
+      accent: '#1F1C26',
+      accentFg: '#F4F2EA',
+      useAccent: 0.0,
+      dither: 1,
+      scale: 2,
+      backdrop: 2,
+      ui: 'pixel',
+      outline: 1
+    }
+  };
+
+  const PRESET_KEYS = Object.keys(PRESETS);
+
+  const state = {
+    preset: 'sky1bit',
+    paper: '#FFFFFF',
+    ink: '#5384D6',
+    accent: '#5384D6',
+    accentFg: '#FFFFFF',
+    useAccent: 0.0,
+    dither: 0,      // 0=X/+, 1=Bayer4, 2=Bayer8, 3=Halftone
+    scale: 2,       // 1,2,3,4
+    backdrop: 0,    // 0=CloudSky, 1=Hybrid, 2=SwissCAD
+    ui: 'swiss',    // swiss, pixel, pure
+    outline: 1,     // 0 or 1
+    playing: true,
+    ejected: false,
+    ejectAnim: 0.0,
+    discIndex: 0,
+    progress: 0.28,
+    discAngle: 0.0,
+    // Camera spherical coords (balanced framing for deck + standing rack + ejected disc)
+    camAz: -0.54,
+    camEl: 0.36,
+    camDist: 6.05,
+    targetAz: -0.54,
+    targetEl: 0.36,
+    targetDist: 6.05
+  };
+
+  function hexToRgb01(hex) {
+    const h = hex.replace('#', '');
+    return [
+      parseInt(h.slice(0, 2), 16) / 255,
+      parseInt(h.slice(2, 4), 16) / 255,
+      parseInt(h.slice(4, 6), 16) / 255
+    ];
+  }
+
+  function hexToRgba(hex, alpha) {
+    const [r, g, b] = hexToRgb01(hex).map(v => Math.round(v * 255));
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  // ── DOM References ──────────────────────────────────────────────────
+  const stageShell = document.getElementById('stageShell');
+  const canvas = document.getElementById('glCanvas');
+  const fallbackNote = document.getElementById('fallbackNote');
+  const hudState = document.getElementById('hudState');
+  const trackTitle = document.getElementById('trackTitle');
+  const trackLyric = document.getElementById('trackLyric');
+  const progressFill = document.getElementById('progressFill');
+  const progressTrack = document.getElementById('progressTrack');
+  const ejectBtn = document.getElementById('ejectBtn');
+  const playBtn = document.getElementById('playBtn');
+  const playIcon = document.getElementById('playIcon');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const resetCamBtn = document.getElementById('resetCamBtn');
+  const zoomInBtn = document.getElementById('zoomInBtn');
+  const zoomOutBtn = document.getElementById('zoomOutBtn');
+  const restoreUiBtn = document.getElementById('restoreUiBtn');
+  const outlineToggle = document.getElementById('outlineToggle');
+  const rampCanvas = document.getElementById('rampCanvas');
+  const rampMeta = document.getElementById('rampMeta');
+  const miniSpec = document.getElementById('miniSpec');
+  const miniCtx = miniSpec.getContext('2d');
+
+  // ── WebGL2 Two-Pass Pipeline (Pass 1: 3D SDF Scene, Pass 2: Dither + 1px Outlines) ──
+  const gl = canvas.getContext('webgl2', {
+    antialias: false,
+    alpha: false,
+    depth: false,
+    stencil: false,
+    preserveDrawingBuffer: false,
+    powerPreference: 'high-performance'
+  });
+
+  const VS_QUAD = `#version 300 es
+  precision highp float;
+  const vec2 POS[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
+  void main() {
+    gl_Position = vec4(POS[gl_VertexID], 0.0, 1.0);
+  }`;
+
+  const FS_SCENE = `#version 300 es
+  precision highp float;
+  out vec4 outGBuf;
+
+  uniform vec2 uRes;
+  uniform float uTime;
+  uniform float uDiscAngle;
+  uniform float uEject;
+  uniform float uProgress;
+  uniform float uPlaying;
+  uniform int uDiscId;
+  uniform int uBackdrop;
+  uniform vec3 uCamPos;
+  uniform vec3 uCamTarget;
+
+  const float PI = 3.14159265;
+  const float TAU = 6.28318530;
+
+  mat2 rot2(float a) {
+    float c = cos(a), s = sin(a);
+    return mat2(c, -s, s, c);
+  }
+
+  float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+
+  float noise2(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0));
+    float d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+
+  float fbm(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    mat2 m = mat2(0.82, 0.57, -0.57, 0.82);
+    for (int i = 0; i < 4; i++) {
+      v += a * noise2(p);
+      p = m * p * 2.04 + vec2(1.7, 9.2);
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  // SDF primitives
+  float sdBox(vec3 p, vec3 b, float r) {
+    vec3 q = abs(p) - b + r;
+    return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;
+  }
+
+  float sdCylinder(vec3 p, float r, float h) {
+    vec2 d = abs(vec2(length(p.xz), p.y)) - vec2(r, h);
+    return min(max(d.x, d.y), 0.0) + length(max(d, 0.0));
+  }
+
+  float sdRingDisc(vec3 p, float rOut, float rIn, float h) {
+    float rad = length(p.xz);
+    float dRad = max(rad - rOut, rIn - rad);
+    float dY = abs(p.y) - h;
+    return length(max(vec2(dRad, dY), 0.0)) + min(max(dRad, dY), 0.0);
+  }
+
+  vec2 opU(vec2 a, vec2 b) { return a.x < b.x ? a : b; }
+
+  // Transform point into active CD's local frame (handles spin + eject lift & tilt)
+  vec3 toDiscLocal(vec3 p) {
+    float e = uEject;
+    float lift = e * 0.76;
+    float shiftZ = e * 0.30;
+    vec3 q = p - vec3(0.0, 0.305 + lift, shiftZ);
+    // Tilt forward toward camera on eject so user inspects disc face cleanly inside frame
+    q.yz = rot2(e * 0.84) * q.yz;
+    return q;
+  }
+
+  // Scene SDF returning (distance, materialID)
+  // Mat IDs:
+  // 0.15 = Ground plane (when Hybrid/CAD)
+  // 0.30 = Main player plinth chassis
+  // 0.45 = Recessed inner bay / buttons
+  // 0.60 = Spinning Optical CD Disc
+  // 0.75 = Spindle hub & linear optical arm
+  // 0.90 = Standing Playlist Disc Rack (3 discs)
+  vec2 mapScene(vec3 p) {
+    vec2 res = vec2(1e5, 0.0);
+
+    // 1. Sculptural Dieter Rams square CD Deck chassis
+    float slab = sdBox(p - vec3(0.0, 0.18, 0.0), vec3(1.24, 0.18, 1.24), 0.07);
+    // Recessed circular disc bay carved out of top
+    float bayCut = sdCylinder(p - vec3(0.0, 0.36, 0.0), 1.01, 0.115);
+    float chassis = max(slab, -bayCut);
+
+    // Subtle decorative machined groove on front bezel
+    float frontGroove = sdBox(p - vec3(0.0, 0.25, 1.24), vec3(1.12, 0.015, 0.02), 0.004);
+    chassis = max(chassis, -frontGroove);
+    res = opU(res, vec2(chassis, 0.30));
+
+    // Inner deck turntable platter mat at bottom of recessed bay
+    float platter = sdCylinder(p - vec3(0.0, 0.25, 0.0), 0.99, 0.018);
+    res = opU(res, vec2(platter, 0.45));
+
+    // Three tactile front-right control keys + LED indicator on top bevel
+    float k1 = sdBox(p - vec3(0.76, 0.37, 1.03), vec3(0.065, 0.025, 0.048), 0.008);
+    float k2 = sdBox(p - vec3(0.93, 0.37, 1.03), vec3(0.065, 0.025, 0.048), 0.008);
+    float k3 = sdBox(p - vec3(1.10, 0.37, 1.03), vec3(0.065, 0.025, 0.048), 0.008);
+    res = opU(res, vec2(min(k1, min(k2, k3)), 0.75));
+
+    // 2. Central machined spindle hub + clamping cone
+    float hubBase = sdCylinder(p - vec3(0.0, 0.31, 0.0), 0.19, 0.065);
+    float hubPin  = sdCylinder(p - vec3(0.0, 0.375, 0.0), 0.085, 0.055);
+    res = opU(res, vec2(min(hubBase, hubPin), 0.75));
+
+    // 3. Linear optical tracking sled & cantilever arm on right edge
+    float armY = 0.39 + uEject * 0.12;
+    float trackPos = mix(0.28, 0.88, uProgress);
+    float rail = sdBox(p - vec3(1.12, 0.39, 0.0), vec3(0.045, 0.04, 0.72), 0.01);
+    float bridge = sdBox(p - vec3(mix(0.68, 0.98, 0.5), armY + 0.02, -0.35 + trackPos * 0.42), vec3(0.42, 0.022, 0.045), 0.008);
+    float head = sdBox(p - vec3(trackPos * 0.65, armY - 0.01, -0.35 + trackPos * 0.42), vec3(0.06, 0.032, 0.075), 0.01);
+    res = opU(res, vec2(min(rail, min(bridge, head)), 0.75));
+
+    // 4. Spinning Physical Optical CD Disc
+    vec3 dp = toDiscLocal(p);
+    float disc = sdRingDisc(dp, 0.94, 0.21, 0.016);
+    // Inner clear polycarbonate clamping hub ring
+    float discInner = sdRingDisc(dp, 0.30, 0.205, 0.020);
+    res = opU(res, vec2(min(disc, discInner), 0.60));
+
+    // 5. Standing 3-Disc Playlist Collection Rack behind-left
+    vec3 rp = p - vec3(-1.66, 0.0, -0.68);
+    rp.xz = rot2(-0.40) * rp.xz;
+    float rackBase = sdBox(rp - vec3(0.0, 0.075, 0.0), vec3(0.50, 0.075, 0.62), 0.028);
+    res = opU(res, vec2(rackBase, 0.30));
+
+    for (int i = 0; i < 3; i++) {
+      float zOff = (float(i) - 1.0) * 0.31;
+      // Active disc sits slightly lifted as a visual cue
+      float isCurrent = (i == uDiscId) ? 1.0 : 0.0;
+      float liftY = isCurrent * (0.16 + uEject * 0.12);
+      vec3 sp = rp - vec3(0.0, 0.56 + liftY, zOff);
+      // Square minimalist sleeve + protruding circular disc edge
+      float sleeve = sdBox(sp, vec3(0.46, 0.46, 0.030), 0.012);
+      float peekDisc = sdCylinder(sp.xzy - vec3(0.16, 0.0, 0.0), 0.37, 0.015);
+      float item = min(sleeve, peekDisc);
+      res = opU(res, vec2(item, isCurrent > 0.5 ? 0.92 : 0.86));
+    }
+
+    // 6. Architectural ground plane (only in Hybrid or Swiss CAD backdrop)
+    if (uBackdrop != 0) {
+      float ground = p.y;
+      res = opU(res, vec2(ground, 0.15));
+    }
+
+    return res;
+  }
+
+  vec3 calcNormal(vec3 p) {
+    vec2 e = vec2(0.0018, -0.0018);
+    return normalize(
+      e.xyy * mapScene(p + e.xyy).x +
+      e.yyx * mapScene(p + e.yyx).x +
+      e.yxy * mapScene(p + e.yxy).x +
+      e.xxx * mapScene(p + e.xxx).x
+    );
+  }
+
+  float calcShadow(vec3 ro, vec3 rd) {
+    float res = 1.0;
+    float t = 0.03;
+    for (int i = 0; i < 28; i++) {
+      float h = mapScene(ro + rd * t).x;
+      if (h < 0.002) return 0.22;
+      res = min(res, 9.0 * h / t);
+      t += clamp(h, 0.03, 0.35);
+      if (t > 6.5) break;
+    }
+    return clamp(res, 0.22, 1.0);
+  }
+
+  float calcAO(vec3 p, vec3 n) {
+    float occ = 0.0;
+    float sca = 1.0;
+    for (int i = 1; i <= 4; i++) {
+      float h = 0.045 * float(i);
+      float d = mapScene(p + h * n).x;
+      occ += (h - d) * sca;
+      sca *= 0.65;
+    }
+    return clamp(1.0 - 2.4 * occ, 0.25, 1.0);
+  }
+
+  // Cumulus Cloud Sky Generator tuned for 1-Bit X/+ Pattern Dithering:
+  // open sky lands on 50% checkerboard, wisps trigger white '+' crosses,
+  // sunlit cumulus crests hit pure white, and undersides grade through 'x' cross-stitch.
+  float renderSky(vec3 rd, vec2 uv) {
+    if (uBackdrop == 2) {
+      return mix(0.95, 0.87, clamp(uv.y * 0.9, 0.0, 1.0));
+    }
+
+    float drift = uTime * 0.022;
+    vec2 p = vec2(rd.x * 2.15 + drift, rd.y * 2.5 + 0.16);
+    float n1 = fbm(p * 1.45 + vec2(0.4, -0.10));
+    float n2 = fbm(p * 3.0 - vec2(drift * 1.5, 0.35));
+    float n3 = noise2(p * 6.2 + vec2(drift * 1.8, 1.1));
+
+    float mainBand = exp(-pow((uv.y - 0.44) * 3.1, 2.0));
+    float topBand  = smoothstep(0.84, 1.03, uv.y) * 0.52;
+    float lowShadow = smoothstep(0.30, 0.01, uv.y);
+
+    float cloudField = n1 * 0.70 + n2 * 0.30 + mainBand * 0.34 + topBand * 0.25;
+
+    float skyTone = 0.50;
+
+    float wispBand = exp(-pow((uv.y - 0.72) * 5.2, 2.0)) * 0.55 + exp(-pow((uv.y - 0.58) * 6.5, 2.0)) * 0.45;
+    float wispMask = smoothstep(0.38, 0.56, n2 * 0.75 + wispBand * 0.55) * smoothstep(0.60, 0.45, cloudField);
+    skyTone = mix(skyTone, 0.31, wispMask * 0.95);
+
+    float shadowCloud = smoothstep(0.49, 0.65, cloudField);
+    float brightCrest = smoothstep(0.66, 0.80, cloudField + n3 * 0.08 + uv.y * 0.07);
+
+    float lum = mix(skyTone, 0.64, shadowCloud);
+    lum = mix(lum, 0.59, lowShadow * 0.75 * (0.45 + 0.55 * n2));
+    lum = mix(lum, 0.97, brightCrest);
+
+    return clamp(lum, 0.0, 1.0);
+  }
+
+  void main() {
+    vec2 uv = gl_FragCoord.xy / uRes;
+    vec2 ndc = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
+
+    vec3 cw = normalize(uCamTarget - uCamPos);
+    vec3 cu = normalize(cross(cw, vec3(0.0, 1.0, 0.0)));
+    vec3 cv = cross(cu, cw);
+    vec3 rd = normalize(ndc.x * cu + ndc.y * cv + 1.85 * cw);
+
+    float t = 0.0;
+    float matId = 0.0;
+    bool hit = false;
+    for (int i = 0; i < 84; i++) {
+      vec3 p = uCamPos + rd * t;
+      vec2 h = mapScene(p);
+      if (h.x < 0.0018) {
+        matId = h.y;
+        hit = true;
+        break;
+      }
+      t += h.x * 0.92;
+      if (t > 24.0) break;
+    }
+
+    float lum = 0.95;
+    float accentMask = 0.0;
+    float depthNorm = 1.0;
+
+    if (!hit) {
+      lum = renderSky(rd, uv);
+      matId = 0.0;
+      depthNorm = 1.0;
+    } else {
+      vec3 p = uCamPos + rd * t;
+      vec3 n = calcNormal(p);
+      depthNorm = clamp(t / 18.0, 0.0, 1.0);
+
+      vec3 lightDir = normalize(vec3(0.58, 0.88, 0.46));
+      vec3 fillDir  = normalize(vec3(-0.65, 0.45, -0.4));
+      float diff = max(dot(n, lightDir), 0.0);
+      float fill = max(dot(n, fillDir), 0.0);
+      float sh = calcShadow(p + n * 0.006, lightDir);
+      float ao = calcAO(p, n);
+      vec3 hVec = normalize(lightDir - rd);
+      float spec = pow(max(dot(n, hVec), 0.0), 28.0);
+
+      if (matId < 0.20) {
+        vec2 fp = p.xz;
+        float r = length(fp);
+        float fade = uBackdrop == 1
+          ? (1.0 - smoothstep(2.9, 5.4, r))
+          : (1.0 - smoothstep(4.2, 9.8, r));
+
+        float basePaper = mix(renderSky(rd, uv), 0.95, fade);
+        float floorLum = basePaper * mix(0.60, 1.0, sh) * mix(0.84, 1.0, ao);
+
+        vec2 gMinor = abs(fract(fp * 2.0 - 0.5) - 0.5);
+        float minorLine = 1.0 - smoothstep(0.0, 0.025, min(gMinor.x, gMinor.y));
+        vec2 gMajor = abs(fract(fp * 0.5 - 0.5) - 0.5);
+        float majorLine = 1.0 - smoothstep(0.0, 0.014, min(gMajor.x, gMajor.y));
+
+        float ring1 = 1.0 - smoothstep(0.0, 0.022, abs(r - 1.92));
+        float ring2 = 1.0 - smoothstep(0.0, 0.018, abs(r - 2.65));
+
+        float ang = fract(atan(fp.x, -fp.y) / TAU);
+        float progArc = (1.0 - smoothstep(0.0, 0.048, abs(r - 1.92))) * step(ang, uProgress);
+
+        floorLum = mix(floorLum, 0.66, minorLine * 0.45 * fade);
+        floorLum = mix(floorLum, 0.36, majorLine * 0.72 * fade);
+        floorLum = mix(floorLum, 0.42, ring2 * 0.55 * fade);
+        floorLum = mix(floorLum, 0.26, ring1 * 0.70 * fade);
+
+        if (progArc > 0.35 && fade > 0.2) {
+          floorLum = 0.16;
+          accentMask = 0.85;
+        }
+        lum = floorLum;
+        if (fade < 0.05) matId = 0.0;
+      } else if (matId < 0.38) {
+        lum = (0.34 + 0.58 * diff * sh + 0.16 * fill) * ao + spec * 0.16;
+        float ledDist = length(p.xz - vec2(-0.98, 0.98));
+        if (p.y > 0.34 && ledDist < 0.055) {
+          lum = uPlaying > 0.5 ? 0.96 : 0.35;
+          accentMask = uPlaying > 0.5 ? 1.0 : 0.0;
+        }
+      } else if (matId < 0.52) {
+        lum = (0.20 + 0.32 * diff * sh) * ao;
+      } else if (matId < 0.68) {
+        vec3 dp = toDiscLocal(p);
+        vec2 dxy = rot2(uDiscAngle) * dp.xz;
+        float rad = length(dxy);
+        float ang = atan(dxy.y, dxy.x);
+
+        float viewAng = atan(rd.z, rd.x);
+        float aniso = 0.5 + 0.5 * cos(2.0 * (atan(dp.z, dp.x) - viewAng) + 0.6);
+        float anisoSharp = pow(aniso, 2.2);
+        float microGrooves = 0.04 * sin(rad * 145.0);
+
+        float graphic = 0.0;
+        if (uDiscId == 0) {
+          float ring = smoothstep(0.015, 0.0, abs(rad - 0.58)) + smoothstep(0.012, 0.0, abs(rad - 0.78));
+          float wedge = step(0.0, dxy.x) * step(0.0, dxy.y) * smoothstep(0.32, 0.34, rad) * smoothstep(0.84, 0.82, rad);
+          graphic = clamp(ring * 0.55 + wedge * 0.34, 0.0, 0.65);
+        } else if (uDiscId == 1) {
+          float halfBlock = smoothstep(-0.01, 0.01, dxy.y) * smoothstep(0.31, 0.33, rad);
+          float dot1 = smoothstep(0.055, 0.045, length(dxy - vec2(0.0, -0.58)));
+          float dot2 = smoothstep(0.045, 0.035, length(dxy - vec2(-0.42, -0.40)));
+          float dot3 = smoothstep(0.045, 0.035, length(dxy - vec2(0.42, -0.40)));
+          graphic = clamp(halfBlock * 0.28 + (dot1 + dot2 + dot3) * 0.55, 0.0, 0.65);
+        } else {
+          float ticks = step(0.55, fract(ang / TAU * 36.0)) * step(0.76, rad) * step(rad, 0.90);
+          float innerBand = smoothstep(0.018, 0.0, abs(rad - 0.46));
+          graphic = clamp(ticks * 0.58 + innerBand * 0.5, 0.0, 0.65);
+        }
+
+        float hubRing = step(rad, 0.31);
+        float baseDisc = mix(0.46 + 0.46 * anisoSharp + microGrooves - graphic, 0.26 + 0.35 * spec, hubRing);
+        lum = clamp(baseDisc * (0.62 + 0.42 * diff * sh) + spec * 0.32, 0.06, 0.98);
+
+        if (anisoSharp > 0.72 && hubRing < 0.5 && graphic < 0.25) {
+          accentMask = 0.92;
+        }
+      } else if (matId < 0.80) {
+        lum = (0.28 + 0.55 * diff * sh + 0.25 * fill) * ao + spec * 0.45;
+        float trackPos = mix(0.28, 0.88, uProgress);
+        vec3 headPos = vec3(trackPos * 0.65, 0.39 + uEject * 0.12, -0.35 + trackPos * 0.42);
+        if (length(p - headPos) < 0.07 && uPlaying > 0.5) {
+          accentMask = 0.95;
+          lum = 0.96;
+        }
+      } else {
+        bool activeSleeve = matId > 0.89;
+        float sleeveBase = activeSleeve ? 0.82 : 0.64;
+        float band = step(0.52, p.y) * step(p.y, 0.76);
+        lum = (sleeveBase - band * 0.28) * (0.48 + 0.52 * diff * sh + 0.15 * fill) * ao;
+        if (activeSleeve && band > 0.5) {
+          accentMask = 0.90;
+          lum = 0.92;
+        }
+      }
+    }
+
+    outGBuf = vec4(clamp(lum, 0.0, 1.0), matId, depthNorm, accentMask);
+  }`;
+
+  const FS_POST = `#version 300 es
+  precision highp float;
+  out vec4 fragColor;
+
+  uniform sampler2D uGBuf;
+  uniform ivec2 uTexSize;
+  uniform int uDitherMode;   // 0=X/+, 1=Bayer4, 2=Bayer8, 3=Halftone
+  uniform int uOutline;
+  uniform vec3 uPaper;
+  uniform vec3 uInk;
+  uniform vec3 uAccent;
+  uniform float uUseAccent;
+
+  // 13-Level Art-Directed X/+ Pattern Screen (4x4 cell)
+  bool ditherXPlus(float lum, ivec2 p) {
+    int x = p.x & 3;
+    int y = p.y & 3;
+
+    if (lum >= 0.925) return false;
+    if (lum >= 0.855) return (x == 1 && y == 1);
+    if (lum >= 0.785) return (x == 0 && y == 0) || (x == 2 && y == 2);
+    if (lum >= 0.715) return ((x & 1) == 0 && (y & 1) == 0);
+    if (lum >= 0.635) {
+      return ((x == 0 || x == 2) && (y == 0 || y == 2)) || (x == 1 && y == 1);
+    }
+    if (lum >= 0.560) {
+      return ((x == 0 || x == 2) && (y == 0 || y == 2)) || (x == 1 && y == 1) || (x == 3 && y == 3);
+    }
+    if (lum >= 0.440) return ((x + y) & 1) == 0;
+    if (lum >= 0.365) {
+      bool whitePlus = ((x == 1 && y <= 2) || (y == 1 && x <= 2) || (x == 3 && y == 3));
+      return !whitePlus;
+    }
+    if (lum >= 0.270) {
+      bool whitePlus = (x == 1 && y <= 2) || (y == 1 && x <= 2);
+      return !whitePlus;
+    }
+    if (lum >= 0.195) return !(((x & 1) == 0) && ((y & 1) == 0));
+    if (lum >= 0.125) return !((x == 1 && y == 1) || (x == 3 && y == 3));
+    if (lum >= 0.060) return !(x == 1 && y == 1);
+    return true;
+  }
+
+  float bayer4(ivec2 p) {
+    const int M[16] = int[16](
+       0,  8,  2, 10,
+      12,  4, 14,  6,
+       3, 11,  1,  9,
+      15,  7, 13,  5
+    );
+    return (float(M[(p.y & 3) * 4 + (p.x & 3)]) + 0.5) / 16.0;
+  }
+
+  float bayer8(ivec2 p) {
+    int x = p.x & 7;
+    int y = p.y & 7;
+    int qx = x & 3;
+    int qy = y & 3;
+    float b4 = bayer4(ivec2(qx, qy)) * 16.0 - 0.5;
+    int cx = (x >> 2) & 1;
+    int cy = (y >> 2) & 1;
+    int quad = (cy == 0) ? (cx == 0 ? 0 : 2) : (cx == 0 ? 3 : 1);
+    return (b4 * 4.0 + float(quad) + 0.5) / 64.0;
+  }
+
+  bool ditherHalftone(float lum, ivec2 p) {
+    vec2 cell = (vec2(p % 5) + 0.5) / 5.0 - 0.5;
+    float dist = length(cell) * 1.42;
+    return dist > sqrt(clamp(lum, 0.0, 1.0));
+  }
+
+  bool isInk(float lum, ivec2 p) {
+    if (uDitherMode == 0) return ditherXPlus(lum, p);
+    if (uDitherMode == 1) return lum < bayer4(p);
+    if (uDitherMode == 2) return lum < bayer8(p);
+    return ditherHalftone(lum, p);
+  }
+
+  void main() {
+    ivec2 px = ivec2(gl_FragCoord.xy);
+    px = clamp(px, ivec2(0), uTexSize - ivec2(1));
+    vec4 c = texelFetch(uGBuf, px, 0);
+
+    bool drawOutline = false;
+    if (uOutline == 1 && c.g > 0.18) {
+      vec4 nL = texelFetch(uGBuf, max(px - ivec2(1, 0), ivec2(0)), 0);
+      vec4 nR = texelFetch(uGBuf, min(px + ivec2(1, 0), uTexSize - 1), 0);
+      vec4 nD = texelFetch(uGBuf, max(px - ivec2(0, 1), ivec2(0)), 0);
+      vec4 nU = texelFetch(uGBuf, min(px + ivec2(0, 1), uTexSize - 1), 0);
+
+      bool matEdge =
+        (abs(c.g - nL.g) > 0.04 && c.b <= nL.b + 0.008) ||
+        (abs(c.g - nR.g) > 0.04 && c.b <  nR.b - 0.004) ||
+        (abs(c.g - nD.g) > 0.04 && c.b <= nD.b + 0.008) ||
+        (abs(c.g - nU.g) > 0.04 && c.b <  nU.b - 0.004);
+
+      float dJump = max(
+        max(nL.b - c.b, nR.b - c.b),
+        max(nD.b - c.b, nU.b - c.b)
+      );
+      bool depthEdge = dJump > 0.024;
+      drawOutline = matEdge || depthEdge;
+    }
+
+    vec3 col;
+    if (drawOutline) {
+      col = uInk;
+    } else {
+      bool inkPx = isInk(c.r, px);
+      if (inkPx) {
+        col = uInk;
+      } else {
+        bool accentZone = (uUseAccent > 0.5) && (c.a > 0.5);
+        col = accentZone ? uAccent : uPaper;
+      }
+    }
+
+    fragColor = vec4(col, 1.0);
+  }`;
+
+  function compileShader(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      console.error(gl.getShaderInfoLog(sh));
+      gl.deleteShader(sh);
+      return null;
+    }
+    return sh;
+  }
+
+  function createProgram(vsSrc, fsSrc) {
+    const vs = compileShader(gl.VERTEX_SHADER, vsSrc);
+    const fs = compileShader(gl.FRAGMENT_SHADER, fsSrc);
+    if (!vs || !fs) return null;
+    const p = gl.createProgram();
+    gl.attachShader(p, vs);
+    gl.attachShader(p, fs);
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      console.error(gl.getProgramInfoLog(p));
+      return null;
+    }
+    return p;
+  }
+
+  let progScene = null;
+  let progPost = null;
+  let fbo = null;
+  let fboTex = null;
+  let logicalW = 0;
+  let logicalH = 0;
+  let uS = {};
+  let uP = {};
+
+  function initGL() {
+    if (!gl) {
+      fallbackNote.style.display = 'flex';
+      return false;
+    }
+    progScene = createProgram(VS_QUAD, FS_SCENE);
+    progPost = createProgram(VS_QUAD, FS_POST);
+    if (!progScene || !progPost) {
+      fallbackNote.style.display = 'flex';
+      return false;
+    }
+    uS = {
+      uRes: gl.getUniformLocation(progScene, 'uRes'),
+      uTime: gl.getUniformLocation(progScene, 'uTime'),
+      uDiscAngle: gl.getUniformLocation(progScene, 'uDiscAngle'),
+      uEject: gl.getUniformLocation(progScene, 'uEject'),
+      uProgress: gl.getUniformLocation(progScene, 'uProgress'),
+      uPlaying: gl.getUniformLocation(progScene, 'uPlaying'),
+      uDiscId: gl.getUniformLocation(progScene, 'uDiscId'),
+      uBackdrop: gl.getUniformLocation(progScene, 'uBackdrop'),
+      uCamPos: gl.getUniformLocation(progScene, 'uCamPos'),
+      uCamTarget: gl.getUniformLocation(progScene, 'uCamTarget')
+    };
+    uP = {
+      uGBuf: gl.getUniformLocation(progPost, 'uGBuf'),
+      uTexSize: gl.getUniformLocation(progPost, 'uTexSize'),
+      uDitherMode: gl.getUniformLocation(progPost, 'uDitherMode'),
+      uOutline: gl.getUniformLocation(progPost, 'uOutline'),
+      uPaper: gl.getUniformLocation(progPost, 'uPaper'),
+      uInk: gl.getUniformLocation(progPost, 'uInk'),
+      uAccent: gl.getUniformLocation(progPost, 'uAccent'),
+      uUseAccent: gl.getUniformLocation(progPost, 'uUseAccent')
+    };
+
+    fbo = gl.createFramebuffer();
+    fboTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, fboTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return true;
+  }
+
+  function resizeGL() {
+    if (!gl) return;
+    const rect = stageShell.getBoundingClientRect();
+    const cssW = Math.max(240, Math.round(rect.width));
+    const cssH = Math.max(200, Math.round(rect.height));
+    const w = Math.max(120, Math.floor(cssW / state.scale));
+    const h = Math.max(100, Math.floor(cssH / state.scale));
+    if (w === logicalW && h === logicalH) return;
+    logicalW = w;
+    logicalH = h;
+    canvas.width = w;
+    canvas.height = h;
+    gl.bindTexture(gl.TEXTURE_2D, fboTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fboTex, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
+  // ── 2D Pattern Ramp Canvas Renderer (Exact Mirror of GLSL Algorithms) ──
+  const BAYER4 = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5]
+  ];
+  function evalDitherCPU(lum, x, y, mode) {
+    if (mode === 0) {
+      const rx = x & 3, ry = y & 3;
+      if (lum >= 0.925) return false;
+      if (lum >= 0.855) return rx === 1 && ry === 1;
+      if (lum >= 0.785) return (rx === 0 && ry === 0) || (rx === 2 && ry === 2);
+      if (lum >= 0.715) return ((rx & 1) === 0) && ((ry & 1) === 0);
+      if (lum >= 0.635) return ((rx === 0 || rx === 2) && (ry === 0 || ry === 2)) || (rx === 1 && ry === 1);
+      if (lum >= 0.560) return ((rx === 0 || rx === 2) && (ry === 0 || ry === 2)) || (rx === 1 && ry === 1) || (rx === 3 && ry === 3);
+      if (lum >= 0.440) return ((rx + ry) & 1) === 0;
+      if (lum >= 0.365) return !((rx === 1 && ry <= 2) || (ry === 1 && rx <= 2) || (rx === 3 && ry === 3));
+      if (lum >= 0.270) return !((rx === 1 && ry <= 2) || (ry === 1 && rx <= 2));
+      if (lum >= 0.195) return !(((rx & 1) === 0) && ((ry & 1) === 0));
+      if (lum >= 0.125) return !((rx === 1 && ry === 1) || (rx === 3 && ry === 3));
+      if (lum >= 0.060) return !(rx === 1 && ry === 1);
+      return true;
+    }
+    if (mode === 1) {
+      const t = (BAYER4[y & 3][x & 3] + 0.5) / 16;
+      return lum < t;
+    }
+    if (mode === 2) {
+      const b4 = BAYER4[y & 3][x & 3];
+      const cx = (x >> 2) & 1, cy = (y >> 2) & 1;
+      const quad = cy === 0 ? (cx === 0 ? 0 : 2) : (cx === 0 ? 3 : 1);
+      const t = (b4 * 4 + quad + 0.5) / 64;
+      return lum < t;
+    }
+    const cx = ((x % 5) + 0.5) / 5 - 0.5;
+    const cy = ((y % 5) + 0.5) / 5 - 0.5;
+    return Math.hypot(cx, cy) * 1.42 > Math.sqrt(Math.max(0, Math.min(1, lum)));
+  }
+
+  function renderRamp() {
+    const rect = rampCanvas.getBoundingClientRect();
+    const cssW = Math.max(240, Math.round(rect.width));
+    const cssH = 56;
+    const w = Math.max(120, Math.floor(cssW / state.scale));
+    const h = Math.max(14, Math.floor(cssH / state.scale));
+    rampCanvas.width = w;
+    rampCanvas.height = h;
+    const ctx = rampCanvas.getContext('2d');
+    const img = ctx.createImageData(w, h);
+    const data = img.data;
+    const pRGB = hexToRgb01(state.paper).map(v => Math.round(v * 255));
+    const iRGB = hexToRgb01(state.ink).map(v => Math.round(v * 255));
+    const aRGB = hexToRgb01(state.accent).map(v => Math.round(v * 255));
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const lum = 1.0 - x / Math.max(1, w - 1);
+        const ink = evalDitherCPU(lum, x, y, state.dither);
+        const rgb = ink ? iRGB : (state.useAccent > 0.5 && lum > 0.88 ? aRGB : pRGB);
+        const idx = (y * w + x) * 4;
+        data[idx] = rgb[0];
+        data[idx + 1] = rgb[1];
+        data[idx + 2] = rgb[2];
+        data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+
+    const dNames = ['X/+ Pattern (Ref #1)', 'Bayer 4×4', 'Bayer 8×8', 'Halftone Dots'];
+    const accentTxt = state.useAccent > 0.5 ? ` · Accent ${state.accent}` : ' · Strict 1-Bit';
+    rampMeta.textContent = `Screen: ${dNames[state.dither]} · Scale: ${state.scale}px · Ink ${state.ink} / Paper ${state.paper}${accentTxt}`;
+
+    const tickSets = [
+      ['100% 亮白', '稀疏星点', '× 十字绣暗面', '50% 棋盘晴空', '+ 阴刻云丝', '0% 实色墨'],
+      ['100% 亮面', '80% Bayer', '60% Bayer', '40% Bayer', '20% Bayer', '0% 实色墨'],
+      ['100% 亮面', '80% 细腻阶', '60% 细腻阶', '40% 细腻阶', '20% 细腻阶', '0% 实色墨'],
+      ['100% 亮白', '细印刷点', '中等网点', '50% 菱形网', '阴刻圆孔', '0% 实色墨']
+    ];
+    const rampTicks = document.getElementById('rampTicks');
+    if (rampTicks) {
+      rampTicks.innerHTML = tickSets[state.dither].map(t => `<span>${t}</span>`).join('');
+    }
+  }
+
+  function syncThemeStyles() {
+    stageShell.style.setProperty('--m-paper', state.paper);
+    stageShell.style.setProperty('--m-ink', state.ink);
+    stageShell.style.setProperty('--m-accent', state.accent);
+    stageShell.style.setProperty('--m-accent-fg', state.accentFg);
+    stageShell.style.setProperty('--m-panel', hexToRgba(state.paper, 0.90));
+    stageShell.style.setProperty('--m-panel-solid', state.paper);
+    stageShell.style.setProperty('--m-rule', hexToRgba(state.ink, 0.42));
+    stageShell.style.setProperty('--m-shadow', hexToRgba(state.ink, 0.22));
+    stageShell.setAttribute('data-ui', state.ui);
+
+    const dShort = ['X/+', 'BAYER4', 'BAYER8', 'DOTS'][state.dither];
+    const modeTxt = state.ejected ? 'EJECTED' : (state.playing ? 'SPINNING' : 'PAUSED');
+    hudState.textContent = `${modeTxt} · ${dShort} ${state.scale}PX`;
+
+    document.querySelectorAll('.preset-btn').forEach(b => {
+      b.setAttribute('aria-pressed', String(b.dataset.preset === state.preset));
+    });
+    document.querySelectorAll('[data-group="dither"] .seg-btn').forEach(b => {
+      b.setAttribute('aria-pressed', String(Number(b.dataset.val) === state.dither));
+    });
+    document.querySelectorAll('[data-group="scale"] .seg-btn').forEach(b => {
+      b.setAttribute('aria-pressed', String(Number(b.dataset.val) === state.scale));
+    });
+    document.querySelectorAll('[data-group="backdrop"] .seg-btn').forEach(b => {
+      b.setAttribute('aria-pressed', String(Number(b.dataset.val) === state.backdrop));
+    });
+    document.querySelectorAll('[data-group="ui"] .seg-btn[data-val]').forEach(b => {
+      b.setAttribute('aria-pressed', String(b.dataset.val === state.ui));
+    });
+    outlineToggle.setAttribute('aria-pressed', String(state.outline === 1));
+    ejectBtn.setAttribute('data-active', String(state.ejected));
+    ejectBtn.innerHTML = state.ejected ? '<span>▼ LOAD DISC</span>' : '<span>▲ EJECT DISC</span>';
+
+    document.querySelectorAll('.disc-chip').forEach(b => {
+      b.setAttribute('aria-pressed', String(Number(b.dataset.disc) === state.discIndex));
+    });
+
+    playIcon.innerHTML = state.playing
+      ? '<rect x="2" y="2" width="3" height="8"/><rect x="7" y="2" width="3" height="8"/>'
+      : '<polygon points="2,1 11,6 2,11"/>';
+
+    const tr = TRACKS[state.discIndex];
+    trackTitle.textContent = tr.title;
+
+    resizeGL();
+    renderRamp();
+  }
+
+  function applyPreset(key) {
+    const p = PRESETS[key];
+    if (!p) return;
+    state.preset = key;
+    state.paper = p.paper;
+    state.ink = p.ink;
+    state.accent = p.accent;
+    state.accentFg = p.accentFg;
+    state.useAccent = p.useAccent;
+    state.dither = p.dither;
+    state.scale = p.scale;
+    state.backdrop = p.backdrop;
+    state.ui = p.ui;
+    state.outline = p.outline;
+    syncThemeStyles();
+  }
+
+  // ── Pointer Orbit + Standalone Canvas Wheel Zoom ────────────────────
+  let dragging = false;
+  let lastX = 0, lastY = 0;
+
+  canvas.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    state.targetAz -= dx * 0.0085;
+    state.targetEl = Math.max(0.10, Math.min(1.22, state.targetEl + dy * 0.0075));
+  });
+  const endDrag = () => { dragging = false; };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    state.targetDist = Math.max(3.4, Math.min(8.2, state.targetDist + Math.sign(e.deltaY) * 0.42));
+  }, { passive: false });
+  canvas.addEventListener('dblclick', () => {
+    state.targetAz = -0.54;
+    state.targetEl = 0.36;
+    state.targetDist = 6.05;
+  });
+
+  // Keyboard shortcuts for standalone demo convenience
+  window.addEventListener('keydown', (e) => {
+    if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      state.playing = !state.playing;
+      syncThemeStyles();
+    } else if (e.key === 'e' || e.key === 'E') {
+      state.ejected = !state.ejected;
+      syncThemeStyles();
+    } else if (e.key >= '1' && e.key <= '5') {
+      const key = PRESET_KEYS[Number(e.key) - 1];
+      if (key) applyPreset(key);
+    }
+  });
+
+  // ── UI Bindings ─────────────────────────────────────────────────────
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+  });
+  document.querySelectorAll('[data-group="dither"] .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => { state.dither = Number(btn.dataset.val); syncThemeStyles(); });
+  });
+  document.querySelectorAll('[data-group="scale"] .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => { state.scale = Number(btn.dataset.val); syncThemeStyles(); });
+  });
+  document.querySelectorAll('[data-group="backdrop"] .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => { state.backdrop = Number(btn.dataset.val); syncThemeStyles(); });
+  });
+  document.querySelectorAll('[data-group="ui"] .seg-btn[data-val]').forEach(btn => {
+    btn.addEventListener('click', () => { state.ui = btn.dataset.val; syncThemeStyles(); });
+  });
+  outlineToggle.addEventListener('click', () => {
+    state.outline = state.outline ? 0 : 1;
+    syncThemeStyles();
+  });
+  restoreUiBtn.addEventListener('click', () => {
+    state.ui = 'swiss';
+    syncThemeStyles();
+  });
+  ejectBtn.addEventListener('click', () => {
+    state.ejected = !state.ejected;
+    syncThemeStyles();
+  });
+  playBtn.addEventListener('click', () => {
+    state.playing = !state.playing;
+    syncThemeStyles();
+  });
+  prevBtn.addEventListener('click', () => {
+    state.discIndex = (state.discIndex + TRACKS.length - 1) % TRACKS.length;
+    state.progress = 0.08;
+    syncThemeStyles();
+  });
+  nextBtn.addEventListener('click', () => {
+    state.discIndex = (state.discIndex + 1) % TRACKS.length;
+    state.progress = 0.08;
+    syncThemeStyles();
+  });
+  document.querySelectorAll('.disc-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.discIndex = Number(btn.dataset.disc);
+      state.progress = 0.12;
+      syncThemeStyles();
+    });
+  });
+  progressTrack.addEventListener('click', (e) => {
+    const r = progressTrack.getBoundingClientRect();
+    state.progress = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+  });
+  resetCamBtn.addEventListener('click', () => {
+    state.targetAz = -0.54;
+    state.targetEl = 0.36;
+    state.targetDist = 6.05;
+  });
+  zoomInBtn.addEventListener('click', () => {
+    state.targetDist = Math.max(3.4, state.targetDist - 0.65);
+  });
+  zoomOutBtn.addEventListener('click', () => {
+    state.targetDist = Math.min(8.2, state.targetDist + 0.65);
+  });
+
+  // ── Mini 1-Bit Pixel Spectrum Meter (Simulated, 100% Silent) ────────
+  function drawMiniSpec(t) {
+    if (!miniCtx) return;
+    miniCtx.fillStyle = state.paper;
+    miniCtx.fillRect(0, 0, 36, 12);
+    const bars = 12;
+    for (let i = 0; i < bars; i++) {
+      const wave = state.playing
+        ? 0.22 + 0.72 * Math.abs(Math.sin(t * (2.6 + i * 0.37) + i * 1.1) * Math.cos(t * 1.4 - i * 0.5))
+        : 0.14;
+      const h = Math.max(1, Math.round(wave * 10));
+      miniCtx.fillStyle = (state.useAccent > 0.5 && h >= 8) ? state.accent : state.ink;
+      for (let row = 0; row < h; row++) {
+        if (row === h - 1 || (row & 1) === 0 || h > 6) {
+          miniCtx.fillRect(1 + i * 3, 11 - row, 2, 1);
+        }
+      }
+    }
+  }
+
+  // ── Animation Loop ──────────────────────────────────────────────────
+  const glReady = initGL();
+  syncThemeStyles();
+
+  const ro = new ResizeObserver(() => {
+    resizeGL();
+    renderRamp();
+  });
+  ro.observe(stageShell);
+
+  let lastTs = performance.now();
+  let elapsed = 0;
+
+  function frame(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    elapsed += dt;
+
+    const k = 1 - Math.exp(-9 * dt);
+    state.camAz += (state.targetAz - state.camAz) * k;
+    state.camEl += (state.targetEl - state.camEl) * k;
+    state.camDist += (state.targetDist - state.camDist) * k;
+
+    const ejectGoal = state.ejected ? 1.0 : 0.0;
+    state.ejectAnim += (ejectGoal - state.ejectAnim) * (1 - Math.exp(-7 * dt));
+
+    if (state.playing) {
+      const spinSpeed = state.ejected ? 0.85 : 2.55;
+      state.discAngle += dt * spinSpeed;
+      state.progress = (state.progress + dt * 0.022) % 1.0;
+    }
+
+    progressFill.style.width = `${(state.progress * 100).toFixed(1)}%`;
+    const tr = TRACKS[state.discIndex];
+    const lyricIdx = Math.floor(state.progress * tr.lyrics.length) % tr.lyrics.length;
+    if (trackLyric.textContent !== tr.lyrics[lyricIdx]) {
+      trackLyric.textContent = tr.lyrics[lyricIdx];
+    }
+    drawMiniSpec(elapsed);
+
+    if (glReady && logicalW > 0 && logicalH > 0) {
+      const cx = Math.cos(state.camEl) * Math.sin(state.camAz) * state.camDist;
+      const cy = Math.sin(state.camEl) * state.camDist + 0.30;
+      const cz = Math.cos(state.camEl) * Math.cos(state.camAz) * state.camDist;
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.viewport(0, 0, logicalW, logicalH);
+      gl.useProgram(progScene);
+      gl.uniform2f(uS.uRes, logicalW, logicalH);
+      gl.uniform1f(uS.uTime, elapsed);
+      gl.uniform1f(uS.uDiscAngle, state.discAngle);
+      gl.uniform1f(uS.uEject, state.ejectAnim);
+      gl.uniform1f(uS.uProgress, state.progress);
+      gl.uniform1f(uS.uPlaying, state.playing ? 1.0 : 0.0);
+      gl.uniform1i(uS.uDiscId, state.discIndex);
+      gl.uniform1i(uS.uBackdrop, state.backdrop);
+      gl.uniform3f(uS.uCamPos, cx, cy, cz);
+      gl.uniform3f(uS.uCamTarget, -0.22, 0.34 + state.ejectAnim * 0.25, -0.08);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, logicalW, logicalH);
+      gl.useProgram(progPost);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, fboTex);
+      gl.uniform1i(uP.uGBuf, 0);
+      gl.uniform2i(uP.uTexSize, logicalW, logicalH);
+      gl.uniform1i(uP.uDitherMode, state.dither);
+      gl.uniform1i(uP.uOutline, state.outline);
+      const pRGB = hexToRgb01(state.paper);
+      const iRGB = hexToRgb01(state.ink);
+      const aRGB = hexToRgb01(state.accent);
+      gl.uniform3f(uP.uPaper, pRGB[0], pRGB[1], pRGB[2]);
+      gl.uniform3f(uP.uInk, iRGB[0], iRGB[1], iRGB[2]);
+      gl.uniform3f(uP.uAccent, aRGB[0], aRGB[1], aRGB[2]);
+      gl.uniform1f(uP.uUseAccent, state.useAccent);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

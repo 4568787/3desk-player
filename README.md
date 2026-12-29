@@ -91,6 +91,8 @@ npm run pack:dir    # unpacked Windows directory build only
 ## Project layout
 
 ```text
+demos/
+  pixel-dither-style-lab/  standalone WebGL2 1-bit patterned dither 3D visual exploration demo
 electron/            Electron main process (app://tunicate protocol) and preload
 src/
   audio/             metadataExtractor, webAudioEngine (Web Audio / FFT / sink routing), sampleTrack
@@ -102,6 +104,10 @@ src/
 build/               application icons (icon.ico, icon.png) for electron-builder
 index.html           Vite entry
 ```
+
+### Standalone visual demos
+
+Visual exploration prototypes live under `demos/` and do not affect the production app bundle. Open [demos/pixel-dither-style-lab/index.html](demos/pixel-dither-style-lab/index.html) directly in a browser (or visit `/demos/pixel-dither-style-lab/` during `npm run dev`) to test the real-time 1-bit `X/+` patterned dither 3D CD deck shader lab.
 
 ---
 
