@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+:root {
+  --swiss-paper: #f6f8ec;
+  --swiss-surface: #fcfdf7;
+  --swiss-lime: #f0f9c3;
+  --swiss-lime-deep: #d6e68a;
+  --swiss-plum: #554777;
+  --swiss-ink: #2c2342;
+  --swiss-muted: #6c6089;
+  --swiss-rule: rgba(85, 71, 119, 0.24);
+  --swiss-rule-soft: rgba(85, 71, 119, 0.12);
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background-color: var(--swiss-paper);
+  color: var(--swiss-ink);
+  font-family:
+    'Inter', 'Helvetica Neue', 'PingFang SC', 'Noto Sans SC', system-ui,
+    -apple-system, sans-serif;
+}
+
+.font-tech {
+  font-family:
+    'JetBrains Mono', 'IBM Plex Mono', 'SFMono-Regular', ui-monospace,
+    Consolas, monospace;
+}
+
+/* Subtle engineering blueprint grid overlay for framing the viewport */
+.swiss-drafting-grid {
+  background-image:
+    linear-gradient(to right, rgba(85, 71, 119, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(85, 71, 119, 0.055) 1px, transparent 1px),
+    linear-gradient(to right, rgba(85, 71, 119, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(85, 71, 119, 0.11) 1px, transparent 1px);
+  background-size:
+    24px 24px,
+    24px 24px,
+    120px 120px,
+    120px 120px;
+}
+
+/* Precision Swiss technical surface */
+.swiss-panel {
+  background-color: rgba(252, 253, 247, 0.9);
+  border: 1px solid rgba(85, 71, 119, 0.34);
+  box-shadow: 4px 4px 0 rgba(85, 71, 119, 0.11);
+  backdrop-filter: blur(10px);
+}
+
+::selection {
+  background-color: #f0f9c3;
+  color: #2c2342;
+}

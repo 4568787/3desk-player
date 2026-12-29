@@ -1,0 +1,1 @@
+export { StageCanvas } from './StageCanvas';
