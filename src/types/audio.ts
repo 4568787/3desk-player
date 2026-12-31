@@ -104,15 +104,36 @@ export interface LyricsOverlayProps {
   onClose?: () => void;
 }
 
+export type StageLightingPreset = 'twilight' | 'daylight' | 'prism';
+
+export interface StageTrackEntry {
+  id: string;
+  index: number;
+  title: string;
+  artist: string;
+  duration?: number;
+  isCurrent: boolean;
+}
+
 export interface StageSceneProps {
   isPlaying: boolean;
   coverUrl?: string;
   trackTitle?: string;
   trackArtist?: string;
+  trackAlbum?: string;
+  trackYear?: number;
+  trackBadge?: string;
+  tracks?: StageTrackEntry[];
   activeLyric?: string;
   currentTime: number;
   duration: number;
   getAudioFrame: () => AudioFrame;
+  lightingPreset?: StageLightingPreset;
+  caseOpen?: boolean;
+  discEjected?: boolean;
+  levitate?: boolean;
+  laserIntensity?: number;
+  onToggleCaseOpen?: () => void;
 }
 
 export interface PlayerContextValue {

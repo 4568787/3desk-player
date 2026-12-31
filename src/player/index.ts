@@ -4,3 +4,4 @@ export { HeadlessTransportBar } from './HeadlessTransportBar';
 export type { HeadlessTransportBarProps } from './HeadlessTransportBar';
 export { TrackDrawer } from './TrackDrawer';
 export type { TrackDrawerProps } from './TrackDrawer';
+export { formatTechnicalBadge } from './format';
