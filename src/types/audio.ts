@@ -138,6 +138,12 @@ export interface StageSceneProps {
   laserIntensity?: number;
   onToggleCaseOpen?: () => void;
   onTogglePlay?: () => void;
+  onPrevTrack?: () => void;
+  onNextTrack?: () => void;
+  onStop?: () => void;
+  onToggleEject?: () => void;
+  onChangeVolume?: (nextVolume: number) => void;
+  onToggleMute?: () => void;
 }
 
 export interface PlayerContextValue {

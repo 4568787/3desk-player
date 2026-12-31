@@ -24,6 +24,7 @@ import {
   usePlayer,
 } from './player';
 import { StageCanvas } from './scene';
+import { syncStageDebugPlayerState } from './scene/StageCanvas';
 import type {
   StageHardwareMode,
   StageLightingPreset,
@@ -60,13 +61,19 @@ function TunicateWorkspace() {
     isPlaying,
     volume,
     muted,
+    activeOutputSinkId,
     currentTime,
     duration,
     isImporting,
     importFiles,
     loadDemoTrack,
     togglePlay,
+    pause,
     seekTo,
+    setVolume,
+    toggleMute,
+    nextTrack,
+    prevTrack,
     attachLrcToCurrentTrack,
     getAudioFrame,
   } = usePlayer();
@@ -161,6 +168,31 @@ function TunicateWorkspace() {
       return next;
     });
   }, []);
+
+  const handleStop = useCallback(() => {
+    pause();
+    seekTo(0);
+  }, [pause, seekTo]);
+
+  const handleChangeVolume = useCallback(
+    (nextVolume: number) => {
+      if (!Number.isFinite(nextVolume)) return;
+      const clamped = Math.min(1, Math.max(0, nextVolume));
+      if (muted && clamped > 0) toggleMute();
+      setVolume(clamped);
+    },
+    [muted, setVolume, toggleMute],
+  );
+
+  // Read-only QA telemetry mirror (`window.__tunicateStageDebug.getState()`).
+  useEffect(() => {
+    syncStageDebugPlayerState({
+      currentTrackId,
+      volume,
+      muted,
+      outputSink: activeOutputSinkId,
+    });
+  }, [currentTrackId, volume, muted, activeOutputSinkId]);
 
   const handleCycleLaser = useCallback(() => {
     setLaserIdx((idx) => (idx + 1) % LASER_LEVELS.length);
@@ -270,6 +302,12 @@ function TunicateWorkspace() {
           laserIntensity={laserIntensity}
           onToggleCaseOpen={handleToggleCaseOpen}
           onTogglePlay={togglePlay}
+          onPrevTrack={prevTrack}
+          onNextTrack={nextTrack}
+          onStop={handleStop}
+          onToggleEject={handleToggleDiscEject}
+          onChangeVolume={handleChangeVolume}
+          onToggleMute={toggleMute}
         />
       </div>
 

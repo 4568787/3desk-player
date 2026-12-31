@@ -1,12 +1,12 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
+import { HorizontalBlurShader, VerticalBlurShader } from 'three-stdlib';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import type { StageLightingPreset } from '../types/audio';
+import type { StageHardwareMode, StageLightingPreset } from '../types/audio';
 import { createStudioTabletopDatumTexture } from './microTextures';
 
 const BACKDROP_VERTEX = /* glsl */ `
@@ -34,13 +34,13 @@ const BACKDROP_FRAGMENT = /* glsl */ `
       float warmMist = exp(-length((d.xy - vec2(-0.38, 0.24)) * 1.35) * 1.5);
       col += vec3(0.20, 0.16, 0.13) * warmMist * 0.30;
     } else if (uMode == 1) {
-      // Swiss Rationalist Daylight Pavilion: harmonizes cleanly with Tunicate's #F6F8EC
-      // warm drafting vellum paper while maintaining crisp studio depth separation
-      vec3 lowerWall = vec3(0.878, 0.890, 0.846);
-      vec3 upperCanopy = vec3(0.968, 0.976, 0.934);
+      // Swiss Rationalist Daylight Pavilion: warm drafting vellum sweep with subtle
+      // contrast depth so alabaster hardware and cotton-paper booklets separate crisply
+      vec3 lowerWall = vec3(0.835, 0.850, 0.808);
+      vec3 upperCanopy = vec3(0.935, 0.945, 0.902);
       col = mix(lowerWall, upperCanopy, smoothstep(-0.25, 0.66, d.y));
       float softPool = exp(-length((d.xy - vec2(-0.08, 0.38)) * 1.15) * 1.28);
-      col += vec3(0.028, 0.026, 0.020) * softPool;
+      col += vec3(0.024, 0.022, 0.018) * softPool;
     } else {
       // Prism Immersive Exhibition Room: silky atmospheric cyan & plum-indigo light wash
       col = mix(vec3(0.022, 0.024, 0.040), vec3(0.056, 0.050, 0.098), smoothstep(-0.30, 0.78, d.y));
@@ -194,14 +194,15 @@ function buildExhibitionSoftPMREM(
     addBlackFlag(2.8, 8.0, 0x161924, 0.88, [3.4, 1.2, 6.4]);
   } else if (mode === 'twilight') {
     // Architectural Dark Tech Exhibition: rich contrast + dedicated front soft fill for CNC knob!
+    // Calibrated overhead/right softboxes keep anodized right-deck satin without clipping to white.
     envScene.background = new THREE.Color(0x090c14);
-    addSoftbox(16, 14, coolSilk, 1.85, [4.2, 6.4, -5.0]);
-    addSoftbox(14, 11, whiteSilk, 1.60, [-5.6, 5.2, 4.6]);
-    addSoftbox(12, 9, warmSilk, 1.08, [-6.0, 2.4, -4.6]);
-    addSoftbox(14, 10, coolSilk, 0.96, [5.8, 2.8, 5.0]);
+    addSoftbox(16, 14, coolSilk, 1.42, [4.2, 6.4, -5.0]);
+    addSoftbox(14, 11, whiteSilk, 1.44, [-5.6, 5.2, 4.6]);
+    addSoftbox(12, 9, warmSilk, 1.02, [-6.0, 2.4, -4.6]);
+    addSoftbox(14, 10, coolSilk, 0.72, [5.8, 2.8, 5.0]);
     // Dedicated soft front-facing museum fill strip so brushed volume knob gleams silver instead of black!
-    addSoftbox(11, 6, whiteSilk, 1.24, [1.2, 1.6, 7.4]);
-    addSoftbox(14, 7, whiteSilk, 0.78, [0.0, 8.6, 1.4]);
+    addSoftbox(11, 6, whiteSilk, 1.18, [1.2, 1.6, 7.4]);
+    addSoftbox(14, 7, whiteSilk, 0.64, [0.0, 8.6, 1.4]);
     // Crisp dark architectural baffle strips to keep acrylic reflections razor-structured
     addBlackFlag(4.0, 10.0, 0x040509, 1.0, [-6.8, 1.5, 0.2]);
     addBlackFlag(4.0, 10.0, 0x040509, 1.0, [6.8, 1.5, -0.2]);
@@ -238,10 +239,232 @@ function buildExhibitionSoftPMREM(
   return rt;
 }
 
-export function StudioBackdropAndEnv({
+interface ShadowLayerResources {
+  renderTarget: THREE.WebGLRenderTarget;
+  renderTargetBlur: THREE.WebGLRenderTarget;
+  planeGeometry: THREE.PlaneGeometry;
+  blurPlane: THREE.Mesh;
+  depthMaterial: THREE.MeshDepthMaterial;
+  colorUniform: { value: THREE.Color };
+  horizontalBlurMaterial: THREE.ShaderMaterial;
+  verticalBlurMaterial: THREE.ShaderMaterial;
+  displayMaterial: THREE.MeshBasicMaterial;
+  camera: THREE.OrthographicCamera;
+  dispose: () => void;
+}
+
+function createContactShadowLayer(
+  scale: number,
+  resolution: number,
+  far: number,
+  initialColor: string,
+  initialOpacity: number,
+): ShadowLayerResources {
+  const renderTarget = new THREE.WebGLRenderTarget(resolution, resolution);
+  const renderTargetBlur = new THREE.WebGLRenderTarget(resolution, resolution);
+  renderTarget.texture.generateMipmaps = false;
+  renderTargetBlur.texture.generateMipmaps = false;
+
+  const planeGeometry = new THREE.PlaneGeometry(scale, scale).rotateX(
+    Math.PI / 2,
+  );
+  const blurPlane = new THREE.Mesh(planeGeometry);
+  blurPlane.visible = false;
+
+  const colorUniform = { value: new THREE.Color(initialColor) };
+  const depthMaterial = new THREE.MeshDepthMaterial();
+  depthMaterial.depthTest = false;
+  depthMaterial.depthWrite = false;
+  depthMaterial.customProgramCacheKey = () => 'tunicate-contact-shadow-depth-v1';
+  depthMaterial.onBeforeCompile = (shader) => {
+    shader.uniforms.ucolor = colorUniform;
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        'void main() {',
+        'uniform vec3 ucolor;\nvoid main() {',
+      )
+      .replace(
+        'vec4( vec3( 1.0 - fragCoordZ ), opacity );',
+        'vec4( ucolor * fragCoordZ * 2.0, ( 1.0 - fragCoordZ ) * 1.0 );',
+      );
+  };
+
+  const horizontalBlurMaterial = new THREE.ShaderMaterial(HorizontalBlurShader);
+  const verticalBlurMaterial = new THREE.ShaderMaterial(VerticalBlurShader);
+  horizontalBlurMaterial.depthTest = false;
+  verticalBlurMaterial.depthTest = false;
+
+  const displayMaterial = new THREE.MeshBasicMaterial({
+    map: renderTarget.texture,
+    transparent: true,
+    opacity: initialOpacity,
+    depthWrite: false,
+  });
+
+  const half = scale * 0.5;
+  const camera = new THREE.OrthographicCamera(
+    -half,
+    half,
+    half,
+    -half,
+    0,
+    far,
+  );
+
+  return {
+    renderTarget,
+    renderTargetBlur,
+    planeGeometry,
+    blurPlane,
+    depthMaterial,
+    colorUniform,
+    horizontalBlurMaterial,
+    verticalBlurMaterial,
+    displayMaterial,
+    camera,
+    dispose: () => {
+      renderTarget.dispose();
+      renderTargetBlur.dispose();
+      planeGeometry.dispose();
+      depthMaterial.dispose();
+      horizontalBlurMaterial.dispose();
+      verticalBlurMaterial.dispose();
+      displayMaterial.dispose();
+    },
+  };
+}
+
+function blurShadowLayer(
+  gl: THREE.WebGLRenderer,
+  layer: ShadowLayerResources,
+  amount: number,
+) {
+  layer.blurPlane.visible = true;
+  layer.blurPlane.material = layer.horizontalBlurMaterial;
+  layer.horizontalBlurMaterial.uniforms.tDiffuse.value =
+    layer.renderTarget.texture;
+  layer.horizontalBlurMaterial.uniforms.h.value = amount / 256;
+  gl.setRenderTarget(layer.renderTargetBlur);
+  gl.render(layer.blurPlane, layer.camera);
+
+  layer.blurPlane.material = layer.verticalBlurMaterial;
+  layer.verticalBlurMaterial.uniforms.tDiffuse.value =
+    layer.renderTargetBlur.texture;
+  layer.verticalBlurMaterial.uniforms.v.value = amount / 256;
+  gl.setRenderTarget(layer.renderTarget);
+  gl.render(layer.blurPlane, layer.camera);
+  layer.blurPlane.visible = false;
+}
+
+/**
+ * Leak-free dual-layer contact shadows (replaces drei's ContactShadows which never
+ * disposes its render targets or plane geometries on remount/color change).
+ * Allocates both render targets ONCE, updates tint/opacity in-place with zero GPU
+ * allocations, re-bakes cleanly over 3 frames whenever mode/preset/lid changes,
+ * and explicitly disposes every geometry, shader, and render target on unmount.
+ */
+function DualExhibitionContactShadows({
   preset,
+  hardwareMode,
+  caseOpen,
 }: {
   preset: StageLightingPreset;
+  hardwareMode: StageHardwareMode;
+  caseOpen: boolean;
+}) {
+  const { gl, scene } = useThree();
+  const groupRef = useRef<THREE.Group | null>(null);
+  const framesLeftRef = useRef(3);
+
+  const layers = useMemo(() => {
+    const tight = createContactShadowLayer(6.2, 512, 0.36, '#1c1828', 0.78);
+    const broad = createContactShadowLayer(7.6, 256, 1.9, '#2e2a3c', 0.38);
+    return { tight, broad };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      layers.tight.dispose();
+      layers.broad.dispose();
+    };
+  }, [layers]);
+
+  useEffect(() => {
+    const isDay = preset === 'daylight';
+    layers.tight.colorUniform.value.set(isDay ? '#1c1828' : '#020308');
+    layers.tight.displayMaterial.opacity = isDay ? 0.78 : 0.86;
+    layers.broad.colorUniform.value.set(isDay ? '#2e2a3c' : '#03050a');
+    layers.broad.displayMaterial.opacity = isDay ? 0.38 : 0.48;
+    // Re-bake over 3 frames once React mounts/positions the updated hardware state.
+    framesLeftRef.current = 3;
+  }, [layers, preset, hardwareMode, caseOpen]);
+
+  useFrame(() => {
+    if (framesLeftRef.current <= 0 || !groupRef.current) return;
+    framesLeftRef.current -= 1;
+
+    const prevBg = scene.background;
+    const prevOverride = scene.overrideMaterial;
+    const prevTarget = gl.getRenderTarget();
+
+    groupRef.current.visible = false;
+    scene.background = null;
+
+    // 1. Tight base-seam crevice shadow (blur 0.42, far 0.36)
+    scene.overrideMaterial = layers.tight.depthMaterial;
+    gl.setRenderTarget(layers.tight.renderTarget);
+    gl.render(scene, layers.tight.camera);
+    blurShadowLayer(gl, layers.tight, 0.42);
+    blurShadowLayer(gl, layers.tight, 0.42 * 0.4);
+
+    // 2. Broad velvety ambient exhibition floor occlusion (blur 2.2, far 1.90)
+    scene.overrideMaterial = layers.broad.depthMaterial;
+    gl.setRenderTarget(layers.broad.renderTarget);
+    gl.render(scene, layers.broad.camera);
+    blurShadowLayer(gl, layers.broad, 2.2);
+    blurShadowLayer(gl, layers.broad, 2.2 * 0.4);
+
+    gl.setRenderTarget(prevTarget);
+    scene.overrideMaterial = prevOverride;
+    scene.background = prevBg;
+    groupRef.current.visible = true;
+  });
+
+  return (
+    <group ref={groupRef}>
+      <group position={[0, -0.3192, 0]} rotation-x={Math.PI / 2}>
+        <mesh
+          geometry={layers.tight.planeGeometry}
+          material={layers.tight.displayMaterial}
+          scale={[1, -1, 1]}
+          rotation={[-Math.PI / 2, 0, 0]}
+        />
+        <primitive object={layers.tight.camera} />
+      </group>
+      <group position={[0, -0.3198, 0]} rotation-x={Math.PI / 2}>
+        <mesh
+          geometry={layers.broad.planeGeometry}
+          material={layers.broad.displayMaterial}
+          scale={[1, -1, 1]}
+          rotation={[-Math.PI / 2, 0, 0]}
+        />
+        <primitive object={layers.broad.camera} />
+      </group>
+    </group>
+  );
+}
+
+export function StudioBackdropAndEnv({
+  preset,
+  shadowExtent = 1.95,
+  hardwareMode = 'duo',
+  caseOpen = false,
+}: {
+  preset: StageLightingPreset;
+  /** Per-mode key-light shadow frustum half-extent (tightens texel size for the 30 mm deck). */
+  shadowExtent?: number;
+  hardwareMode?: StageHardwareMode;
+  caseOpen?: boolean;
 }) {
   const { gl, scene } = useThree();
 
@@ -249,7 +472,7 @@ export function StudioBackdropAndEnv({
     const rt = buildExhibitionSoftPMREM(gl, preset);
     scene.environment = rt.texture;
     gl.toneMappingExposure =
-      preset === 'daylight' ? 0.96 : preset === 'prism' ? 1.04 : 1.02;
+      preset === 'daylight' ? 0.92 : preset === 'prism' ? 1.04 : 1.02;
     return () => {
       if (scene.environment === rt.texture) {
         scene.environment = null;
@@ -388,15 +611,14 @@ export function StudioBackdropAndEnv({
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
-        shadow-camera-near={0.6}
-        shadow-camera-far={15}
-        shadow-camera-left={-3.2}
-        shadow-camera-right={3.2}
-        shadow-camera-top={3.2}
-        shadow-camera-bottom={-3.2}
-        shadow-bias={-0.00035}
-        shadow-normalBias={0.016}
-        shadow-radius={3.0}
+        shadow-camera-near={3.5}
+        shadow-camera-far={11.0}
+        shadow-camera-left={-shadowExtent}
+        shadow-camera-right={shadowExtent}
+        shadow-camera-top={shadowExtent}
+        shadow-camera-bottom={-shadowExtent}
+        shadow-bias={-0.0003}
+        shadow-normalBias={0.010}
       />
 
       {/* Soft Front-Right Gallery Counter-Fill (illuminates front knob & OLED bezel cleanly) */}
@@ -409,8 +631,8 @@ export function StudioBackdropAndEnv({
       {/* Architectural Back Separation Rim Light */}
       <directionalLight
         position={[2.2, 4.2, -3.8]}
-        intensity={preset === 'daylight' ? 0.42 : 0.68}
-        color={preset === 'prism' ? '#C4A8FF' : '#B8D4FF'}
+        intensity={preset === 'daylight' ? 0.44 : 0.88}
+        color={preset === 'prism' ? '#C4A8FF' : '#C6DCFF'}
       />
 
       {/* Seamless Diffused Exhibition Gallery Dome */}
@@ -439,26 +661,13 @@ export function StudioBackdropAndEnv({
         </mesh>
       ) : null}
 
-      {/* Dual-Layer Exhibition Contact Shadows:
-          1) Tight dark base-seam crevice shadow grounding chassis feet & easel lip
+      {/* Leak-free Dual-Layer Exhibition Contact Shadows (re-bakes cleanly in-place with 0 allocations):
+          1) Tight base-seam crevice shadow grounding chassis feet & easel lip
           2) Broad velvety ambient exhibition floor occlusion */}
-      <ContactShadows
-        position={[0, -0.3192, 0]}
-        opacity={preset === 'daylight' ? 0.68 : 0.82}
-        scale={6.4}
-        blur={0.52}
-        far={0.58}
-        resolution={512}
-        color={preset === 'daylight' ? '#1c1828' : '#020308'}
-      />
-      <ContactShadows
-        position={[0, -0.3198, 0]}
-        opacity={preset === 'daylight' ? 0.36 : 0.48}
-        scale={7.8}
-        blur={2.4}
-        far={2.6}
-        resolution={512}
-        color={preset === 'daylight' ? '#2e2a3c' : '#03050a'}
+      <DualExhibitionContactShadows
+        preset={preset}
+        hardwareMode={hardwareMode}
+        caseOpen={caseOpen}
       />
     </>
   );
@@ -468,44 +677,130 @@ export function StudioBackdropAndEnv({
  * 4x MSAA HDR Selective Bloom Composer:
  * Uses an explicit multisampled HalfFloat WebGLRenderTarget so diagonal acrylic edges,
  * circular CNC bezels, and OLED borders stay razor-smooth with zero staircase aliasing!
+ *
+ * Also reports read-only main-pass draw-call telemetry (`onMainPassStats`) for Stage QA.
+ * three.js counts shadow-map + transmission-RT draws inside the same `renderer.render()`
+ * call, so the main beauty pass is isolated by counting only draws that target the
+ * composer's beauty buffer while the RenderPass is active. Rendering is never altered.
  */
 export function SelectiveBloomComposer({
   preset,
+  onMainPassStats,
 }: {
   preset: StageLightingPreset;
+  onMainPassStats?: (calls: number, triangles: number) => void;
 }) {
   const { gl, scene, camera, size, viewport } = useThree();
+  const statsCallbackRef = useRef(onMainPassStats);
 
-  const { composer, bloomPass, outputPass, renderTarget } = useMemo(() => {
-    const maxSamples = gl.capabilities.isWebGL2
-      ? Math.min(4, gl.capabilities.maxSamples || 0)
-      : 0;
-    const rt = new THREE.WebGLRenderTarget(
-      Math.max(1, Math.floor(size.width * viewport.dpr)),
-      Math.max(1, Math.floor(size.height * viewport.dpr)),
-      {
-        type: THREE.HalfFloatType,
-        samples: maxSamples,
-      },
-    );
+  useEffect(() => {
+    statsCallbackRef.current = onMainPassStats;
+  }, [onMainPassStats]);
 
-    const comp = new EffectComposer(gl, rt);
-    comp.addPass(new RenderPass(scene, camera));
-    const bloom = new UnrealBloomPass(
-      new THREE.Vector2(
+  const { composer, bloomPass, outputPass, renderTarget, renderPass } = useMemo(
+    () => {
+      const maxSamples = gl.capabilities.isWebGL2
+        ? Math.min(4, gl.capabilities.maxSamples || 0)
+        : 0;
+      const rt = new THREE.WebGLRenderTarget(
         Math.max(1, Math.floor(size.width * viewport.dpr)),
         Math.max(1, Math.floor(size.height * viewport.dpr)),
-      ),
-      0.12,
-      0.66,
-      1.38,
-    );
-    const out = new OutputPass();
-    comp.addPass(bloom);
-    comp.addPass(out);
-    return { composer: comp, bloomPass: bloom, outputPass: out, renderTarget: rt };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gl, scene, camera]);
+        {
+          type: THREE.HalfFloatType,
+          samples: maxSamples,
+        },
+      );
+
+      const comp = new EffectComposer(gl, rt);
+      const pass = new RenderPass(scene, camera);
+      comp.addPass(pass);
+      const bloom = new UnrealBloomPass(
+        new THREE.Vector2(
+          Math.max(1, Math.floor(size.width * viewport.dpr)),
+          Math.max(1, Math.floor(size.height * viewport.dpr)),
+        ),
+        0.12,
+        0.66,
+        1.38,
+      );
+      const out = new OutputPass();
+      comp.addPass(bloom);
+      comp.addPass(out);
+      return {
+        composer: comp,
+        bloomPass: bloom,
+        outputPass: out,
+        renderTarget: rt,
+        renderPass: pass,
+      };
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    },
+    [gl, scene, camera],
+  );
+
+  // Read-only main-pass draw-call probe (restored on unmount / composer rebuild).
+  useEffect(() => {
+    const info = gl.info;
+    const originalRenderBufferDirect = gl.renderBufferDirect;
+    const originalPassRender = renderPass.render;
+    const capture = {
+      active: false,
+      target: null as THREE.WebGLRenderTarget | null,
+      calls: 0,
+      triangles: 0,
+    };
+
+    const patchedRenderBufferDirect: typeof gl.renderBufferDirect = (
+      ...args
+    ) => {
+      if (capture.active && gl.getRenderTarget() === capture.target) {
+        const callsBefore = info.render.calls;
+        const trianglesBefore = info.render.triangles;
+        originalRenderBufferDirect.apply(gl, args);
+        capture.calls += info.render.calls - callsBefore;
+        capture.triangles += info.render.triangles - trianglesBefore;
+        return;
+      }
+      originalRenderBufferDirect.apply(gl, args);
+    };
+
+    gl.renderBufferDirect = patchedRenderBufferDirect;
+    renderPass.render = function patchedMainPassRender(
+      renderer: THREE.WebGLRenderer,
+      writeBuffer: THREE.WebGLRenderTarget,
+      readBuffer: THREE.WebGLRenderTarget,
+      deltaTime: number,
+      maskActive: boolean,
+    ) {
+      capture.calls = 0;
+      capture.triangles = 0;
+      capture.target = renderPass.renderToScreen ? null : readBuffer;
+      capture.active = true;
+      try {
+        originalPassRender.call(
+          renderPass,
+          renderer,
+          writeBuffer,
+          readBuffer,
+          deltaTime,
+          maskActive,
+        );
+      } finally {
+        capture.active = false;
+        capture.target = null;
+        // Fall back to the whole render-call totals if isolation ever yields nothing.
+        const calls = capture.calls > 0 ? capture.calls : info.render.calls;
+        const triangles =
+          capture.calls > 0 ? capture.triangles : info.render.triangles;
+        statsCallbackRef.current?.(calls, triangles);
+      }
+    };
+
+    return () => {
+      gl.renderBufferDirect = originalRenderBufferDirect;
+      renderPass.render = originalPassRender;
+    };
+  }, [gl, renderPass]);
 
   useEffect(() => {
     composer.setPixelRatio(viewport.dpr);
@@ -518,17 +813,18 @@ export function SelectiveBloomComposer({
 
   useEffect(() => {
     if (preset === 'twilight') {
-      bloomPass.strength = 0.13;
-      bloomPass.radius = 0.68;
-      bloomPass.threshold = 1.35;
+      // High threshold ensures metallic speculars never bloom white; only OLED & pinhole LED glow.
+      bloomPass.strength = 0.09;
+      bloomPass.radius = 0.62;
+      bloomPass.threshold = 1.75;
     } else if (preset === 'daylight') {
       bloomPass.strength = 0.06;
       bloomPass.radius = 0.62;
-      bloomPass.threshold = 1.72;
+      bloomPass.threshold = 1.78;
     } else {
-      bloomPass.strength = 0.16;
-      bloomPass.radius = 0.72;
-      bloomPass.threshold = 1.28;
+      bloomPass.strength = 0.14;
+      bloomPass.radius = 0.68;
+      bloomPass.threshold = 1.48;
     }
   }, [preset, bloomPass]);
 

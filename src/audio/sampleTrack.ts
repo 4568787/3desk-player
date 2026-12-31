@@ -233,7 +233,7 @@ function createStereoWavBuffer(): ArrayBuffer {
 async function renderDemoCoverBlobUrl(): Promise<string | undefined> {
   if (typeof document === 'undefined') return undefined;
 
-  const size = 512;
+  const size = 1024;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -241,119 +241,224 @@ async function renderDemoCoverBlobUrl(): Promise<string | undefined> {
   const ctx = canvas.getContext('2d');
   if (!ctx) return undefined;
 
-  const cx = size / 2;
-  const cy = size / 2;
+  const S = size;
+  const cx = S / 2;
+  const plum = '#554777';
+  const lime = '#F0F9C3';
+  const vellum = '#F6F8EC';
+  const mono =
+    '"JetBrains Mono", "IBM Plex Mono", ui-monospace, Consolas, "Courier New", monospace';
+  const grotesk =
+    '"Inter", "Helvetica Neue", "Segoe UI", Arial, sans-serif';
 
-  // Light rationalist vellum ground
-  ctx.fillStyle = '#F6F8EC';
-  ctx.fillRect(0, 0, size, size);
+  // 1. Uncoated cotton-vellum ground (#F6F8EC)
+  ctx.fillStyle = vellum;
+  ctx.fillRect(0, 0, S, S);
 
-  // Subtle Swiss drafting grid
-  ctx.strokeStyle = 'rgba(85, 71, 119, 0.12)';
+  // 2. Whisper-subtle Swiss drafting grid (64 px module) on the lower typographic field
+  ctx.strokeStyle = 'rgba(85, 71, 119, 0.10)';
   ctx.lineWidth = 1;
-  for (let p = 32; p < size; p += 32) {
+  for (let p = 64; p < S; p += 64) {
     ctx.beginPath();
-    ctx.moveTo(p, 0);
-    ctx.lineTo(p, size);
+    ctx.moveTo(p, 576);
+    ctx.lineTo(p, S);
     ctx.stroke();
+  }
+  for (let p = 640; p < S; p += 64) {
     ctx.beginPath();
     ctx.moveTo(0, p);
-    ctx.lineTo(size, p);
+    ctx.lineTo(S, p);
     ctx.stroke();
   }
 
-  // Signature #F0F9C3 graphic rationalist field (upper-left quadrant block)
-  ctx.fillStyle = '#F0F9C3';
-  ctx.fillRect(32, 32, 448, 224);
+  // 3. Signature #F0F9C3 upper lime graphic field
+  ctx.fillStyle = lime;
+  ctx.fillRect(56, 56, 912, 520);
 
-  // Crisp outer drafting frame
-  ctx.strokeStyle = '#554777';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(32, 32, 448, 448);
+  // 4. Ø 120 MM IEC 60908 concentric disc schematic (centre 512, 296 · R = 210 px ↔ 0.600)
+  const discCy = 296;
+  const discR = 210;
+  const pxPerUnit = discR / 0.6;
 
-  // Horizontal structural rule
+  // Crosshair fiducials outside the disc rim
+  ctx.strokeStyle = 'rgba(85, 71, 119, 0.36)';
+  ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.moveTo(32, 256);
-  ctx.lineTo(480, 256);
-  ctx.strokeStyle = 'rgba(85, 71, 119, 0.45)';
-  ctx.lineWidth = 1.5;
+  ctx.moveTo(cx - discR - 28, discCy);
+  ctx.lineTo(cx + discR + 28, discCy);
+  ctx.moveTo(cx, discCy - discR - 28);
+  ctx.lineTo(cx, discCy + discR + 28);
   ctx.stroke();
 
-  // Architectural disc schematic
-  const discRadius = 156;
+  // Disc body
   ctx.beginPath();
-  ctx.arc(cx, cy, discRadius, 0, Math.PI * 2);
+  ctx.arc(cx, discCy, discR, 0, Math.PI * 2);
   ctx.fillStyle = '#FCFDF7';
   ctx.fill();
-  ctx.strokeStyle = '#554777';
-  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = plum;
+  ctx.lineWidth = 3.5;
   ctx.stroke();
 
-  // Precision concentric measurement grooves
-  for (let r = 64; r < discRadius - 6; r += 10) {
+  // Outer polycarbonate rim band (r = 0.580) & bare-aluminium inner ring (r = 0.234)
+  ctx.strokeStyle = 'rgba(85, 71, 119, 0.55)';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.arc(cx, discCy, 0.58 * pxPerUnit, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(85, 71, 119, 0.42)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(cx, discCy, 0.234 * pxPerUnit, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Label annulus boundary (r = 0.225) & clamping ridge (r = 0.145)
+  ctx.strokeStyle = plum;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(cx, discCy, 0.225 * pxPerUnit, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(85, 71, 119, 0.45)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(cx, discCy, 0.145 * pxPerUnit, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Four concentric track-pause lead bands (0.300 / 0.372 / 0.448 / 0.518)
+  ctx.strokeStyle = 'rgba(85, 71, 119, 0.26)';
+  ctx.lineWidth = 1.3;
+  for (const rUnits of [0.3, 0.372, 0.448, 0.518]) {
     ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.strokeStyle = r % 20 === 4 ? 'rgba(85, 71, 119, 0.34)' : 'rgba(85, 71, 119, 0.14)';
-    ctx.lineWidth = 1;
+    ctx.arc(cx, discCy, rUnits * pxPerUnit, 0, Math.PI * 2);
     ctx.stroke();
   }
 
-  // Bold Swiss plum sector arc
+  // Bold Swiss plum sector arc + fine secondary calibration arc
   ctx.beginPath();
-  ctx.arc(cx, cy, 116, -Math.PI * 0.72, -Math.PI * 0.08);
-  ctx.strokeStyle = '#554777';
+  ctx.arc(cx, discCy, 0.43 * pxPerUnit, -2.52, -0.62);
+  ctx.strokeStyle = plum;
   ctx.lineWidth = 14;
   ctx.stroke();
 
-  // Luminous lime accent arc
   ctx.beginPath();
-  ctx.arc(cx, cy, 116, Math.PI * 0.2, Math.PI * 0.78);
-  ctx.strokeStyle = '#F0F9C3';
-  ctx.lineWidth = 14;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(cx, cy, 123, Math.PI * 0.2, Math.PI * 0.78);
-  ctx.strokeStyle = '#554777';
-  ctx.lineWidth = 1.5;
+  ctx.arc(cx, discCy, 0.475 * pxPerUnit, -2.2, -0.94);
+  ctx.strokeStyle = 'rgba(85, 71, 119, 0.55)';
+  ctx.lineWidth = 2.2;
   ctx.stroke();
 
-  // Crosshair axes
-  ctx.strokeStyle = 'rgba(85, 71, 119, 0.45)';
-  ctx.lineWidth = 1;
+  // Lime index tab block at 3 o'clock on the label annulus
   ctx.beginPath();
-  ctx.moveTo(cx - discRadius - 20, cy);
-  ctx.lineTo(cx + discRadius + 20, cy);
-  ctx.moveTo(cx, cy - discRadius - 20);
-  ctx.lineTo(cx, cy + discRadius + 20);
-  ctx.stroke();
-
-  // Center plum label hub
-  ctx.beginPath();
-  ctx.arc(cx, cy, 52, 0, Math.PI * 2);
-  ctx.fillStyle = '#554777';
+  ctx.arc(cx, discCy, 0.4 * pxPerUnit, -0.07, 0.07);
+  ctx.arc(cx, discCy, 0.31 * pxPerUnit, 0.07, -0.07, true);
+  ctx.closePath();
+  ctx.fillStyle = lime;
   ctx.fill();
-
-  // Inner lime calibration ring + spindle
-  ctx.beginPath();
-  ctx.arc(cx, cy, 34, 0, Math.PI * 2);
-  ctx.strokeStyle = '#F0F9C3';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = plum;
+  ctx.lineWidth = 1.6;
   ctx.stroke();
 
+  // 15 mm centre hole (r = 0.075)
   ctx.beginPath();
-  ctx.arc(cx, cy, 10, 0, Math.PI * 2);
-  ctx.fillStyle = '#F0F9C3';
+  ctx.arc(cx, discCy, 0.075 * pxPerUnit, 0, Math.PI * 2);
+  ctx.fillStyle = vellum;
   ctx.fill();
+  ctx.strokeStyle = plum;
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
 
-  // Swiss blueprint typographic index labels
-  ctx.fillStyle = '#554777';
-  ctx.font = '700 18px ui-monospace, Consolas, monospace';
-  ctx.fillText('FIG.01 // TNC-001', 48, 62);
-  ctx.font = '600 14px ui-monospace, Consolas, monospace';
-  ctx.fillText('44.1KHZ / 16-BIT PCM', 48, 464);
-  ctx.textAlign = 'right';
-  ctx.fillText('00:24', 464, 464);
+  // 5. Dimension callout: Ø 120 MM across the disc diameter (line broken for the label)
+  const dimY = 540;
+  ctx.strokeStyle = plum;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(cx - discR, dimY);
+  ctx.lineTo(cx - 86, dimY);
+  ctx.moveTo(cx + 86, dimY);
+  ctx.lineTo(cx + discR, dimY);
+  ctx.moveTo(cx - discR, dimY - 9);
+  ctx.lineTo(cx - discR, dimY + 9);
+  ctx.moveTo(cx + discR, dimY - 9);
+  ctx.lineTo(cx + discR, dimY + 9);
+  ctx.stroke();
+
+  ctx.fillStyle = plum;
+  ctx.font = `700 24px ${mono}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('Ø 120 MM', cx, dimY + 1);
+
+  // 6. Structural rule separating the graphic field from the typographic field
+  ctx.strokeStyle = plum;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(56, 606);
+  ctx.lineTo(968, 606);
+  ctx.stroke();
+
+  // 7. Bold masthead: TIDEPOOL SIGNALS (auto-fitted to the 852 px measure)
+  const masthead = 'TIDEPOOL SIGNALS';
+  let mastheadSize = 96;
   ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  while (mastheadSize > 40) {
+    ctx.font = `800 ${mastheadSize}px ${grotesk}`;
+    if (ctx.measureText(masthead).width <= 852) break;
+    mastheadSize -= 2;
+  }
+  ctx.fillStyle = plum;
+  ctx.fillText(masthead, 80, 708);
+
+  // 8. Artist · Album subline
+  ctx.font = `600 30px ${mono}`;
+  ctx.fillStyle = 'rgba(85, 71, 119, 0.86)';
+  ctx.fillText('TUNICATE ENSEMBLE · DEPTH STUDIES', 82, 768);
+
+  // 9. TNC-001 catalogue badge
+  ctx.fillStyle = plum;
+  ctx.fillRect(772, 732, 168, 46);
+  ctx.fillStyle = lime;
+  ctx.font = `700 24px ${mono}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('TNC-001', 856, 756);
+
+  // 10. Hairline divider + technical footer
+  ctx.strokeStyle = 'rgba(85, 71, 119, 0.35)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(82, 814);
+  ctx.lineTo(942, 814);
+  ctx.stroke();
+
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = plum;
+  ctx.font = `600 24px ${mono}`;
+  ctx.fillText('FIG.01 // TNC-001 · 44.1KHZ / 16-BIT PCM', 82, 860);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(85, 71, 119, 0.60)';
+  ctx.font = `600 19px ${mono}`;
+  ctx.fillText('STEREO · 80 BPM · 24 SEC', 942, 860);
+
+  // 11. Plum catalogue band along the bottom of the framed field
+  ctx.fillStyle = plum;
+  ctx.fillRect(56, 908, 912, 60);
+  ctx.fillStyle = lime;
+  ctx.font = `700 24px ${mono}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('TNC-001', 84, 938);
+  ctx.fillStyle = 'rgba(246, 248, 236, 0.86)';
+  ctx.font = `600 20px ${mono}`;
+  ctx.textAlign = 'right';
+  ctx.fillText('TIDEPOOL SIGNALS · 2026', 940, 938);
+
+  // 12. Crisp outer drafting frame
+  ctx.strokeStyle = plum;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(56, 56, 912, 912);
 
   const blob = await new Promise<Blob | null>((resolve) => {
     canvas.toBlob(resolve, 'image/png');
