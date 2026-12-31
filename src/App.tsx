@@ -24,15 +24,25 @@ import {
   usePlayer,
 } from './player';
 import { StageCanvas } from './scene';
-import type { StageLightingPreset, StageTrackEntry } from './types/audio';
+import type {
+  StageHardwareMode,
+  StageLightingPreset,
+  StageTrackEntry,
+} from './types/audio';
+
+const HARDWARE_MODES: Array<{ id: StageHardwareMode; label: string }> = [
+  { id: 'duo', label: 'DUO' },
+  { id: 'deck', label: 'DECK' },
+  { id: 'case', label: 'CASE' },
+];
 
 const LIGHTING_PRESETS: Array<{ id: StageLightingPreset; label: string }> = [
+  { id: 'daylight', label: 'STUDIO' },
   { id: 'twilight', label: 'TWILIGHT' },
-  { id: 'daylight', label: 'DAYLIGHT' },
   { id: 'prism', label: 'PRISM' },
 ];
 
-const LASER_LEVELS = [0.25, 0.72, 1.0] as const;
+const LASER_LEVELS = [0.28, 0.72, 1.0] as const;
 
 function hasDraggedFiles(dataTransfer: DataTransfer | null): boolean {
   if (!dataTransfer?.types) return false;
@@ -48,11 +58,14 @@ function TunicateWorkspace() {
     currentTrackId,
     tracks,
     isPlaying,
+    volume,
+    muted,
     currentTime,
     duration,
     isImporting,
     importFiles,
     loadDemoTrack,
+    togglePlay,
     seekTo,
     attachLrcToCurrentTrack,
     getAudioFrame,
@@ -64,9 +77,10 @@ function TunicateWorkspace() {
   );
   const [stageDragOver, setStageDragOver] = useState(false);
 
-  // 3D Exhibition Stage interactive state
+  // 3D Stage interactive configuration (defaults to DUO Studio White showcasing both CD Player + Acrylic Case!)
+  const [hardwareMode, setHardwareMode] = useState<StageHardwareMode>('duo');
   const [lightingPreset, setLightingPreset] =
-    useState<StageLightingPreset>('twilight');
+    useState<StageLightingPreset>('daylight');
   const [caseOpen, setCaseOpen] = useState(false);
   const [discEjected, setDiscEjected] = useState(false);
   const [levitate, setLevitate] = useState(false);
@@ -105,11 +119,12 @@ function TunicateWorkspace() {
 
   const trackBadge = useMemo(
     () =>
-      currentTrack ? (formatTechnicalBadge(currentTrack.metadata) ?? undefined) : undefined,
+      currentTrack
+        ? (formatTechnicalBadge(currentTrack.metadata) ?? undefined)
+        : undefined,
     [currentTrack],
   );
 
-  // Keep drawers mutually exclusive on narrow viewports so they never overlap.
   const handleToggleTracks = useCallback(() => {
     setTracksOpen((open) => {
       const next = !open;
@@ -215,36 +230,27 @@ function TunicateWorkspace() {
     [attachLrcToCurrentTrack],
   );
 
-  const frameBorderClass = isDarkStage
-    ? 'border-white/15'
-    : 'border-[#554777]/22';
-  const cornerBracketClass = isDarkStage
-    ? 'border-white/65'
-    : 'border-[#554777]';
-  const frameTagClass = isDarkStage
-    ? 'bg-[#090d16]/85 text-white/70 backdrop-blur-xs'
-    : 'bg-[#F6F8EC] text-[#554777]/75';
-  const rulerGradient = isDarkStage
-    ? 'repeating-linear-gradient(to right, rgba(255,255,255,0.65) 0, rgba(255,255,255,0.65) 1px, transparent 1px, transparent 24px)'
-    : 'repeating-linear-gradient(to right, #554777 0, #554777 1px, transparent 1px, transparent 24px)';
+  const frameBorderClass = 'border-[var(--hud-frame-border)]';
+  const cornerBracketClass = 'border-[var(--hud-frame-corner)]';
+  const frameTagClass =
+    'bg-[var(--hud-frame-tag-bg)] text-[var(--hud-frame-tag-ink)] backdrop-blur-xs';
+  const rulerGradient = 'var(--hud-ruler)';
 
   return (
     <div
+      data-stage-theme={isDarkStage ? 'dark' : 'light'}
+      data-stage-preset={lightingPreset}
       onDragEnter={handleStageDragEnter}
       onDragOver={handleStageDragOver}
       onDragLeave={handleStageDragLeave}
       onDrop={handleStageDrop}
-      className={[
-        'relative h-full w-full overflow-hidden select-none transition-colors duration-300',
-        isDarkStage
-          ? 'bg-[#07090f] text-[#2C2342]'
-          : 'bg-[#F6F8EC] text-[#2C2342]',
-      ].join(' ')}
+      className="relative h-full w-full overflow-hidden bg-[var(--stage-bg)] text-[var(--hud-ink)] transition-colors duration-300 select-none"
     >
-      {/* Centered full-viewport 3D Optical Acrylic Case & Laser CD Exhibition Stage */}
+      {/* Centered full-viewport 3D Optical CD Player & Acrylic Jewel Case Stage */}
       <div className="absolute inset-0">
         <StageCanvas
           isPlaying={isPlaying}
+          volume={muted ? 0 : volume}
           coverUrl={currentTrack?.metadata.coverUrl}
           trackTitle={currentTrack?.metadata.title}
           trackArtist={currentTrack?.metadata.artist}
@@ -257,15 +263,17 @@ function TunicateWorkspace() {
           duration={duration}
           getAudioFrame={getAudioFrame}
           lightingPreset={lightingPreset}
+          hardwareMode={hardwareMode}
           caseOpen={caseOpen}
           discEjected={discEjected}
           levitate={levitate}
           laserIntensity={laserIntensity}
           onToggleCaseOpen={handleToggleCaseOpen}
+          onTogglePlay={togglePlay}
         />
       </div>
 
-      {/* Precision architectural margin frame & fiducial crosshairs (adapts cleanly to studio lighting) */}
+      {/* Precision architectural margin frame & fiducial crosshairs */}
       <div
         aria-hidden="true"
         className={`pointer-events-none fixed inset-3 z-10 border transition-colors duration-300 sm:inset-4 ${frameBorderClass}`}
@@ -300,12 +308,13 @@ function TunicateWorkspace() {
         <span
           className={`font-tech absolute -top-2 right-4 hidden px-1.5 text-[9px] font-bold tracking-[0.18em] uppercase sm:inline ${frameTagClass}`}
         >
-          OPTICAL SPECIMEN // PMMA ACRYLIC · LASER CD
+          OPTICAL HARDWARE // {hardwareMode.toUpperCase()} · PMMA ACRYLIC
         </span>
         <span
           className={`font-tech absolute -bottom-2 left-4 hidden px-1.5 text-[9px] font-semibold tracking-[0.16em] uppercase md:inline ${frameTagClass}`}
         >
-          STUDIO // {lightingPreset.toUpperCase()} · LASER {Math.round(laserIntensity * 100)}%
+          LIGHT // {lightingPreset.toUpperCase()} · LASER{' '}
+          {Math.round(laserIntensity * 100)}%
         </span>
         <span
           className={`font-tech absolute -bottom-2 right-4 hidden px-1.5 text-[9px] font-semibold tracking-[0.16em] uppercase md:inline ${frameTagClass}`}
@@ -317,7 +326,7 @@ function TunicateWorkspace() {
       {/* Top HUD bar */}
       <header className="pointer-events-none fixed inset-x-0 top-7 z-30 flex items-center justify-between gap-2 px-6 sm:top-8 sm:px-8">
         <div className="swiss-panel pointer-events-auto inline-flex shrink-0 items-stretch overflow-hidden rounded-[2px]">
-          <div className="flex items-center gap-2 border-r border-[#554777]/25 bg-[#554777] px-3 py-1.5 text-[#F0F9C3]">
+          <div className="flex items-center gap-2 border-r border-[var(--hud-rule-medium)] bg-[var(--hud-brand-fill)] px-3 py-1.5 text-[var(--hud-brand-on)]">
             <span
               className={[
                 'h-2 w-2 rounded-[1px] transition-colors duration-200',
@@ -334,10 +343,10 @@ function TunicateWorkspace() {
           </div>
           <div
             className={[
-              'font-tech hidden items-center px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] uppercase transition-colors sm:flex',
+              'font-tech hidden items-center px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] uppercase transition-colors xl:flex',
               isPlaying
-                ? 'bg-[#F0F9C3] text-[#2C2342]'
-                : 'bg-[#FCFDF7]/90 text-[#554777]',
+                ? 'bg-[var(--hud-active-bg)] text-[var(--hud-active-ink)]'
+                : 'bg-[var(--hud-surface-glass)] text-[var(--hud-accent)]',
             ].join(' ')}
           >
             {isPlaying
@@ -348,8 +357,35 @@ function TunicateWorkspace() {
           </div>
         </div>
 
-        {/* Center compact 3D Optical Stage Controls (Studio Lighting + Case/Disc Mechanics) */}
-        <div className="swiss-panel pointer-events-auto hidden items-center divide-x divide-[#554777]/20 overflow-hidden rounded-[2px] md:flex">
+        {/* Center compact 3D Hardware, Lighting & Mechanical Controls */}
+        <div className="swiss-panel pointer-events-auto hidden items-center divide-x divide-[var(--hud-rule-soft)] overflow-hidden rounded-[2px] md:flex">
+          {/* Hardware View Mode: DUO / DECK / CASE */}
+          <div
+            role="group"
+            aria-label="3D hardware view mode"
+            className="flex items-center"
+          >
+            {HARDWARE_MODES.map((m) => {
+              const active = hardwareMode === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setHardwareMode(m.id)}
+                  className={[
+                    'font-tech inline-flex h-7 items-center px-2.5 text-[9.5px] font-bold tracking-[0.1em] uppercase transition-colors focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)] focus-visible:ring-inset focus-visible:outline-none',
+                    active
+                      ? 'bg-[var(--hud-view-active-bg)] text-[var(--hud-view-active-ink)]'
+                      : 'bg-transparent text-[var(--hud-accent)] hover:bg-[var(--hud-hover-bg)] hover:text-[var(--hud-hover-ink)]',
+                  ].join(' ')}
+                >
+                  {m.label}
+                </button>
+              );
+            })}
+          </div>
+
           {/* Studio Lighting Selector */}
           <div
             role="group"
@@ -365,10 +401,10 @@ function TunicateWorkspace() {
                   aria-pressed={active}
                   onClick={() => setLightingPreset(preset.id)}
                   className={[
-                    'font-tech inline-flex h-7 items-center px-2.5 text-[9.5px] font-bold tracking-[0.1em] uppercase transition-colors',
+                    'font-tech inline-flex h-7 items-center px-2.5 text-[9.5px] font-bold tracking-[0.1em] uppercase transition-colors focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)] focus-visible:ring-inset focus-visible:outline-none',
                     active
-                      ? 'bg-[#554777] text-[#F0F9C3]'
-                      : 'bg-transparent text-[#554777] hover:bg-[#F0F9C3]/75 hover:text-[#2C2342]',
+                      ? 'bg-[var(--hud-brand-fill)] text-[var(--hud-brand-on)]'
+                      : 'bg-transparent text-[var(--hud-accent)] hover:bg-[var(--hud-hover-bg)] hover:text-[var(--hud-hover-ink)]',
                   ].join(' ')}
                 >
                   {preset.label}
@@ -377,61 +413,63 @@ function TunicateWorkspace() {
             })}
           </div>
 
-          {/* Acrylic Case & Laser CD Mechanism Triggers */}
+          {/* Acrylic Lid, Disc Eject, Levitate & Laser Controls */}
           <div className="flex items-center">
             <button
               type="button"
               aria-pressed={caseOpen || discEjected}
-              title="Open or close acrylic jewel case lid"
+              title="Open or close transparent acrylic lid"
               onClick={handleToggleCaseOpen}
               className={[
-                'font-tech inline-flex h-7 items-center gap-1 px-2.5 text-[9.5px] font-bold tracking-[0.08em] uppercase transition-colors',
+                'font-tech inline-flex h-7 items-center gap-1 px-2.5 text-[9.5px] font-bold tracking-[0.08em] uppercase transition-colors focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)] focus-visible:ring-inset focus-visible:outline-none',
                 caseOpen || discEjected
-                  ? 'bg-[#F0F9C3] text-[#2C2342]'
-                  : 'text-[#554777] hover:bg-[#F0F9C3]/65 hover:text-[#2C2342]',
+                  ? 'bg-[var(--hud-active-bg)] text-[var(--hud-active-ink)]'
+                  : 'text-[var(--hud-accent)] hover:bg-[var(--hud-hover-bg-soft)] hover:text-[var(--hud-hover-ink)]',
               ].join(' ')}
             >
               <DoorOpen className="h-3 w-3" aria-hidden="true" />
-              <span>Case</span>
+              <span>Lid</span>
             </button>
 
             <button
               type="button"
               aria-pressed={discEjected}
-              title="Eject or seat optical laser CD"
+              title="Eject or load optical laser CD"
               onClick={handleToggleDiscEject}
               className={[
-                'font-tech inline-flex h-7 items-center gap-1 px-2.5 text-[9.5px] font-bold tracking-[0.08em] uppercase transition-colors',
+                'font-tech inline-flex h-7 items-center gap-1 px-2.5 text-[9.5px] font-bold tracking-[0.08em] uppercase transition-colors focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)] focus-visible:ring-inset focus-visible:outline-none',
                 discEjected
-                  ? 'bg-[#F0F9C3] text-[#2C2342]'
-                  : 'text-[#554777] hover:bg-[#F0F9C3]/65 hover:text-[#2C2342]',
+                  ? 'bg-[var(--hud-active-bg)] text-[var(--hud-active-ink)]'
+                  : 'text-[var(--hud-accent)] hover:bg-[var(--hud-hover-bg-soft)] hover:text-[var(--hud-hover-ink)]',
               ].join(' ')}
             >
               <Disc3 className="h-3 w-3" aria-hidden="true" />
               <span>Eject</span>
             </button>
 
-            <button
-              type="button"
-              aria-pressed={levitate}
-              title="Toggle pedestal magnetic levitation"
-              onClick={() => setLevitate((v) => !v)}
-              className={[
-                'font-tech inline-flex h-7 items-center gap-1 px-2.5 text-[9.5px] font-bold tracking-[0.08em] uppercase transition-colors',
-                levitate
-                  ? 'bg-[#F0F9C3] text-[#2C2342]'
-                  : 'text-[#554777] hover:bg-[#F0F9C3]/65 hover:text-[#2C2342]',
-              ].join(' ')}
-            >
-              <Magnet className="h-3 w-3" aria-hidden="true" />
-              <span>Lev</span>
-            </button>
+            {hardwareMode === 'case' ? (
+              <button
+                type="button"
+                aria-pressed={levitate}
+                title="Toggle pedestal magnetic levitation"
+                onClick={() => setLevitate((v) => !v)}
+                className={[
+                  'font-tech inline-flex h-7 items-center gap-1 px-2.5 text-[9.5px] font-bold tracking-[0.08em] uppercase transition-colors focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)] focus-visible:ring-inset focus-visible:outline-none',
+                  levitate
+                    ? 'bg-[var(--hud-active-bg)] text-[var(--hud-active-ink)]'
+                    : 'text-[var(--hud-accent)] hover:bg-[var(--hud-hover-bg-soft)] hover:text-[var(--hud-hover-ink)]',
+                ].join(' ')}
+              >
+                <Magnet className="h-3 w-3" aria-hidden="true" />
+                <span>Lev</span>
+              </button>
+            ) : null}
 
             <button
               type="button"
               title="Cycle holographic laser diffraction intensity"
               onClick={handleCycleLaser}
-              className="font-tech inline-flex h-7 items-center gap-1 px-2.5 text-[9.5px] font-bold tracking-[0.08em] text-[#554777] uppercase transition-colors hover:bg-[#F0F9C3]/65 hover:text-[#2C2342]"
+              className="font-tech inline-flex h-7 items-center gap-1 px-2.5 text-[9.5px] font-bold tracking-[0.08em] text-[var(--hud-accent)] uppercase transition-colors hover:bg-[var(--hud-hover-bg-soft)] hover:text-[var(--hud-hover-ink)] focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)] focus-visible:ring-inset focus-visible:outline-none"
             >
               <Sun className="h-3 w-3" aria-hidden="true" />
               <span>{Math.round(laserIntensity * 100)}%</span>
@@ -444,7 +482,7 @@ function TunicateWorkspace() {
             type="button"
             disabled={isImporting}
             onClick={() => quickImportRef.current?.click()}
-            className="swiss-panel font-tech inline-flex items-center gap-1.5 rounded-[2px] px-3 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-[#554777] uppercase transition-colors hover:bg-[#F0F9C3] hover:text-[#2C2342] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#554777] disabled:opacity-50"
+            className="hud-panel-button font-tech inline-flex items-center gap-1.5 rounded-[2px] px-3 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-[var(--hud-accent)] uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)] disabled:opacity-50"
           >
             <Upload className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">Import Audio / .lrc</span>
@@ -456,7 +494,7 @@ function TunicateWorkspace() {
               type="button"
               disabled={isImporting}
               onClick={() => void loadDemoTrack()}
-              className="font-tech inline-flex items-center gap-1.5 rounded-[2px] border border-[#554777] bg-[#554777] px-3 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-[#F0F9C3] uppercase shadow-[3px_3px_0_rgba(85,71,119,0.18)] transition-colors hover:bg-[#433761] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#554777] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F8EC] disabled:opacity-50"
+              className="font-tech inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--hud-brand-edge)] bg-[var(--hud-brand-fill)] px-3 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-[var(--hud-brand-on)] uppercase shadow-[var(--hud-brand-shadow-sm)] transition-colors hover:bg-[var(--hud-brand-fill-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--hud-focus-offset-stage)] disabled:opacity-50"
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Demo Track</span>
@@ -479,7 +517,7 @@ function TunicateWorkspace() {
         <TrackDrawer onClose={() => setTracksOpen(false)} />
       ) : null}
 
-      {/* Right floating Synced Lyrics overlay — top baseline locked identically to TrackDrawer */}
+      {/* Right floating Synced Lyrics overlay */}
       {lyricsOpen ? (
         <div
           onDrop={(event) => {
@@ -513,14 +551,14 @@ function TunicateWorkspace() {
 
       {/* Full-window dropzone overlay */}
       {stageDragOver ? (
-        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-[#090c14]/75 backdrop-blur-xs">
+        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-[var(--hud-overlay)] backdrop-blur-xs">
           <div className="flex flex-col items-center gap-2.5 rounded-[2px] border-2 border-dashed border-[#554777] bg-[#F0F9C3] px-10 py-7 text-center shadow-[6px_6px_0_rgba(85,71,119,0.28)]">
             <Upload className="h-7 w-7 text-[#554777]" aria-hidden="true" />
             <p className="font-tech text-sm font-bold tracking-[0.1em] text-[#2C2342] uppercase">
               Drop Local Audio &amp; .LRC Files
             </p>
             <p className="font-tech text-[11px] tracking-[0.12em] text-[#554777] uppercase">
-              Auto-Silkscreened onto 3D Acrylic Case &amp; Laser CD
+              Auto-Silkscreened onto 3D Acrylic Case &amp; Optical CD Deck
             </p>
           </div>
         </div>

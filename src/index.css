@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light;
+
+  /* ── Swiss Rationalist primitives (brand palette, theme-invariant) ── */
   --swiss-paper: #f6f8ec;
   --swiss-surface: #fcfdf7;
   --swiss-lime: #f0f9c3;
@@ -10,6 +13,281 @@
   --swiss-muted: #6c6089;
   --swiss-rule: rgba(85, 71, 119, 0.24);
   --swiss-rule-soft: rgba(85, 71, 119, 0.12);
+
+  /* ── HUD semantic tokens — STUDIO (daylight) drafting vellum ─────── */
+  --stage-bg: var(--swiss-paper);
+
+  /* Floating panel surface (.swiss-panel) */
+  --hud-panel-bg: rgba(252, 253, 247, 0.9);
+  --hud-panel-border: rgba(85, 71, 119, 0.34);
+  --hud-panel-shadow: 4px 4px 0 rgba(85, 71, 119, 0.11);
+  --hud-panel-blur: 10px;
+
+  /* Nested surfaces & recessed wells */
+  --hud-surface: #fcfdf7;
+  --hud-surface-glass: rgba(252, 253, 247, 0.9);
+  --hud-surface-soft: rgba(252, 253, 247, 0.85);
+  --hud-well: #f6f8ec;
+  --hud-well-glass: rgba(246, 248, 236, 0.85);
+  --hud-well-strong: rgba(246, 248, 236, 0.9);
+  --hud-well-faint: rgba(246, 248, 236, 0.7);
+  --hud-well-soft: rgba(246, 248, 236, 0.6);
+  --hud-strip: rgba(240, 249, 195, 0.6);
+  --hud-strip-strong: rgba(240, 249, 195, 0.7);
+
+  /* Typography & structural ink */
+  --hud-ink: #2c2342;
+  --hud-ink-soft: rgba(44, 35, 66, 0.9);
+  --hud-muted: #6c6089;
+  --hud-accent: #554777;
+  --hud-accent-soft: rgba(85, 71, 119, 0.8);
+  --hud-accent-muted: rgba(85, 71, 119, 0.65);
+  --hud-accent-faint: rgba(85, 71, 119, 0.55);
+
+  /* Rules, dividers & drafting hairlines */
+  --hud-rule-hair: rgba(85, 71, 119, 0.12);
+  --hud-rule-faint: rgba(85, 71, 119, 0.15);
+  --hud-rule-soft: rgba(85, 71, 119, 0.2);
+  --hud-rule-medium: rgba(85, 71, 119, 0.25);
+  --hud-rule-mid: rgba(85, 71, 119, 0.3);
+  --hud-rule-strong: rgba(85, 71, 119, 0.35);
+  --hud-rule-bold: rgba(85, 71, 119, 0.4);
+  --hud-rule-heavy: rgba(85, 71, 119, 0.45);
+
+  /* Interactive highlights (fluorescent lime marker) */
+  --hud-active-bg: #f0f9c3;
+  --hud-active-ink: #2c2342;
+  --hud-active-border: #554777;
+  --hud-active-hover: #e6f4a8;
+  --hud-on-lime: #554777;
+
+  --hud-hover-bg: rgba(240, 249, 195, 0.75);
+  --hud-hover-bg-soft: rgba(240, 249, 195, 0.65);
+  --hud-hover-soft: rgba(240, 249, 195, 0.45);
+  --hud-hover-faint: rgba(240, 249, 195, 0.4);
+  --hud-hover-ink: #2c2342;
+
+  /* Hardware view toggle (deep ink block) */
+  --hud-view-active-bg: #2c2342;
+  --hud-view-active-ink: #f0f9c3;
+
+  /* Plum brand blocks (plum fill + lime ink) */
+  --hud-brand-fill: #554777;
+  --hud-brand-fill-hover: #433761;
+  --hud-brand-edge: #554777;
+  --hud-brand-on: #f0f9c3;
+  --hud-brand-shadow-sm: 3px 3px 0 rgba(85, 71, 119, 0.18);
+  --hud-brand-shadow: 3px 3px 0 rgba(85, 71, 119, 0.2);
+  --hud-brand-shadow-lg: 3px 3px 0 rgba(85, 71, 119, 0.22);
+
+  /* Secondary lime-wash button */
+  --hud-secondary-bg: rgba(240, 249, 195, 0.65);
+  --hud-secondary-ink: #2c2342;
+  --hud-secondary-border: rgba(85, 71, 119, 0.35);
+  --hud-secondary-hover-bg: #f0f9c3;
+
+  /* Track rows & synced lyric lines */
+  --hud-row-active-bg: #f0f9c3;
+  --hud-row-active-ink: #2c2342;
+  --hud-row-active-rule: #554777;
+
+  --hud-lyric-active-bg: #f0f9c3;
+  --hud-lyric-active-ink: #2c2342;
+  --hud-lyric-active-rule: #554777;
+  --hud-lyric-active-meta-bg: #554777;
+  --hud-lyric-active-meta-ink: #f0f9c3;
+  --hud-karaoke-ink: #2c2342;
+  --hud-karaoke-dim: #6c6089;
+
+  /* Focus & selection */
+  --hud-focus-ring: #554777;
+  --hud-focus-ring-soft: rgba(85, 71, 119, 0.5);
+  --hud-focus-offset: #fcfdf7;
+  --hud-focus-offset-stage: #f6f8ec;
+  --hud-drop-ring: rgba(85, 71, 119, 0.35);
+  --hud-selection-bg: #f0f9c3;
+  --hud-selection-ink: #2c2342;
+
+  /* Transport scrubber, volume slider, FFT spectrum */
+  --hud-scrubber-rail: #f6f8ec;
+  --hud-scrubber-border: rgba(85, 71, 119, 0.3);
+  --hud-scrubber-buffered: rgba(85, 71, 119, 0.15);
+  --hud-scrubber-played: #554777;
+  --hud-scrubber-tick: rgba(85, 71, 119, 0.5);
+  --hud-reticle-border: #554777;
+  --hud-reticle-bg: #f0f9c3;
+
+  --hud-slider-fill: #554777;
+  --hud-slider-track: rgba(85, 71, 119, 0.18);
+  --hud-slider-thumb-bg: #f0f9c3;
+  --hud-slider-thumb-border: #554777;
+
+  --hud-spectrum-grid: rgba(85, 71, 119, 0.14);
+  --hud-spectrum-bar: #554777;
+  --hud-spectrum-idle: rgba(85, 71, 119, 0.25);
+  --hud-spectrum-peak: #9bb833;
+
+  /* Scrollbars */
+  --hud-scrollbar-thumb: rgba(85, 71, 119, 0.28);
+  --hud-scrollbar-thumb-soft: rgba(85, 71, 119, 0.25);
+  --hud-scrollbar-thumb-hover: rgba(85, 71, 119, 0.45);
+
+  /* Status banners */
+  --hud-danger-bg: #fdf2f3;
+  --hud-danger-border: rgba(180, 59, 74, 0.3);
+  --hud-danger-ink: #8f2835;
+  --hud-danger-solid: #b43b4a;
+  --hud-danger-hover-bg: rgba(180, 59, 74, 0.1);
+  --hud-danger-hover-ink: #962d3b;
+
+  /* Architectural margin frame, ruler & overlays */
+  --hud-overlay: rgba(9, 12, 20, 0.75);
+  --hud-frame-border: rgba(85, 71, 119, 0.22);
+  --hud-frame-corner: #554777;
+  --hud-frame-tag-bg: rgba(246, 248, 236, 0.92);
+  --hud-frame-tag-ink: rgba(85, 71, 119, 0.8);
+  --hud-ruler: repeating-linear-gradient(
+    to right,
+    #554777 0,
+    #554777 1px,
+    transparent 1px,
+    transparent 24px
+  );
+  --hud-drafting-grid-line: rgba(85, 71, 119, 0.055);
+  --hud-drafting-grid-major: rgba(85, 71, 119, 0.11);
+}
+
+/* ── TWILIGHT / PRISM: Swiss Dark Architectural Blueprint ──────────── */
+[data-stage-theme='dark'] {
+  color-scheme: dark;
+
+  --stage-bg: #07090f;
+
+  /* Smoked drafting glass: slate-obsidian #0e121d @ 84% + blur(12px) */
+  --hud-panel-bg: rgba(14, 18, 29, 0.84);
+  --hud-panel-border: rgba(240, 249, 195, 0.22);
+  --hud-panel-shadow: 4px 4px 0 rgba(0, 0, 0, 0.42);
+  --hud-panel-blur: 12px;
+
+  --hud-surface: rgba(22, 27, 43, 0.88);
+  --hud-surface-glass: rgba(22, 27, 43, 0.86);
+  --hud-surface-soft: rgba(22, 27, 43, 0.78);
+  --hud-well: rgba(8, 11, 20, 0.72);
+  --hud-well-glass: rgba(8, 11, 20, 0.64);
+  --hud-well-strong: rgba(8, 11, 20, 0.72);
+  --hud-well-faint: rgba(8, 11, 20, 0.58);
+  --hud-well-soft: rgba(8, 11, 20, 0.5);
+  --hud-strip: rgba(240, 249, 195, 0.1);
+  --hud-strip-strong: rgba(240, 249, 195, 0.13);
+
+  --hud-ink: #f3f5f0;
+  --hud-ink-soft: rgba(243, 245, 240, 0.9);
+  --hud-muted: #aeb6c8;
+  --hud-accent: #d9d4e8;
+  --hud-accent-soft: #c2bcd4;
+  --hud-accent-muted: #b0aac4;
+  --hud-accent-faint: #9d97b2;
+
+  --hud-rule-hair: rgba(255, 255, 255, 0.08);
+  --hud-rule-faint: rgba(255, 255, 255, 0.1);
+  --hud-rule-soft: rgba(255, 255, 255, 0.14);
+  --hud-rule-medium: rgba(255, 255, 255, 0.18);
+  --hud-rule-mid: rgba(255, 255, 255, 0.24);
+  --hud-rule-strong: rgba(240, 249, 195, 0.38);
+  --hud-rule-bold: rgba(240, 249, 195, 0.32);
+  --hud-rule-heavy: rgba(240, 249, 195, 0.42);
+
+  --hud-active-bg: #f0f9c3;
+  --hud-active-ink: #2c2342;
+  --hud-active-border: #f0f9c3;
+  --hud-active-hover: #e6f4a8;
+  --hud-on-lime: #554777;
+
+  --hud-hover-bg: rgba(240, 249, 195, 0.16);
+  --hud-hover-bg-soft: rgba(240, 249, 195, 0.14);
+  --hud-hover-soft: rgba(240, 249, 195, 0.12);
+  --hud-hover-faint: rgba(240, 249, 195, 0.1);
+  --hud-hover-ink: #f3f5f0;
+
+  --hud-view-active-bg: #f0f9c3;
+  --hud-view-active-ink: #2c2342;
+
+  --hud-brand-fill: #554777;
+  --hud-brand-fill-hover: #65548f;
+  --hud-brand-edge: rgba(240, 249, 195, 0.55);
+  --hud-brand-on: #f0f9c3;
+  --hud-brand-shadow-sm: 3px 3px 0 rgba(240, 249, 195, 0.12);
+  --hud-brand-shadow: 3px 3px 0 rgba(240, 249, 195, 0.12);
+  --hud-brand-shadow-lg: 3px 3px 0 rgba(240, 249, 195, 0.14);
+
+  --hud-secondary-bg: rgba(240, 249, 195, 0.16);
+  --hud-secondary-ink: #f3f5f0;
+  --hud-secondary-border: rgba(240, 249, 195, 0.38);
+  --hud-secondary-hover-bg: rgba(240, 249, 195, 0.26);
+
+  --hud-row-active-bg: rgba(240, 249, 195, 0.14);
+  --hud-row-active-ink: #f3f5f0;
+  --hud-row-active-rule: #f0f9c3;
+
+  --hud-lyric-active-bg: rgba(240, 249, 195, 0.14);
+  --hud-lyric-active-ink: #f3f5f0;
+  --hud-lyric-active-rule: #f0f9c3;
+  --hud-lyric-active-meta-bg: #f0f9c3;
+  --hud-lyric-active-meta-ink: #2c2342;
+  --hud-karaoke-ink: #f0f9c3;
+  --hud-karaoke-dim: #aeb6c8;
+
+  --hud-focus-ring: #f0f9c3;
+  --hud-focus-ring-soft: rgba(240, 249, 195, 0.5);
+  --hud-focus-offset: #0e121d;
+  --hud-focus-offset-stage: #07090f;
+  --hud-drop-ring: rgba(240, 249, 195, 0.4);
+  --hud-selection-bg: #f0f9c3;
+  --hud-selection-ink: #2c2342;
+
+  --hud-scrubber-rail: rgba(8, 11, 20, 0.82);
+  --hud-scrubber-border: rgba(240, 249, 195, 0.45);
+  --hud-scrubber-buffered: rgba(240, 249, 195, 0.2);
+  --hud-scrubber-played: #f0f9c3;
+  --hud-scrubber-tick: rgba(240, 249, 195, 0.35);
+  --hud-reticle-border: #f0f9c3;
+  --hud-reticle-bg: #f0f9c3;
+
+  --hud-slider-fill: #f0f9c3;
+  --hud-slider-track: rgba(240, 249, 195, 0.24);
+  --hud-slider-thumb-bg: #f0f9c3;
+  --hud-slider-thumb-border: #0e121d;
+
+  --hud-spectrum-grid: rgba(240, 249, 195, 0.16);
+  --hud-spectrum-bar: #f0f9c3;
+  --hud-spectrum-idle: rgba(240, 249, 195, 0.22);
+  --hud-spectrum-peak: #ffffff;
+
+  --hud-scrollbar-thumb: rgba(240, 249, 195, 0.28);
+  --hud-scrollbar-thumb-soft: rgba(240, 249, 195, 0.25);
+  --hud-scrollbar-thumb-hover: rgba(240, 249, 195, 0.5);
+
+  --hud-danger-bg: rgba(180, 59, 74, 0.16);
+  --hud-danger-border: rgba(255, 138, 150, 0.35);
+  --hud-danger-ink: #ffb3bb;
+  --hud-danger-solid: #ff8a96;
+  --hud-danger-hover-bg: rgba(180, 59, 74, 0.28);
+  --hud-danger-hover-ink: #ffd0d5;
+
+  --hud-overlay: rgba(4, 6, 11, 0.78);
+  --hud-frame-border: rgba(240, 249, 195, 0.16);
+  --hud-frame-corner: rgba(240, 249, 195, 0.72);
+  --hud-frame-tag-bg: rgba(9, 13, 22, 0.85);
+  --hud-frame-tag-ink: rgba(243, 245, 240, 0.72);
+  --hud-ruler: repeating-linear-gradient(
+    to right,
+    rgba(240, 249, 195, 0.65) 0,
+    rgba(240, 249, 195, 0.65) 1px,
+    transparent 1px,
+    transparent 24px
+  );
+  --hud-drafting-grid-line: rgba(240, 249, 195, 0.045);
+  --hud-drafting-grid-major: rgba(240, 249, 195, 0.09);
 }
 
 html,
@@ -35,10 +313,10 @@ body,
 /* Subtle engineering blueprint grid overlay for framing the viewport */
 .swiss-drafting-grid {
   background-image:
-    linear-gradient(to right, rgba(85, 71, 119, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(85, 71, 119, 0.055) 1px, transparent 1px),
-    linear-gradient(to right, rgba(85, 71, 119, 0.11) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(85, 71, 119, 0.11) 1px, transparent 1px);
+    linear-gradient(to right, var(--hud-drafting-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--hud-drafting-grid-line) 1px, transparent 1px),
+    linear-gradient(to right, var(--hud-drafting-grid-major) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--hud-drafting-grid-major) 1px, transparent 1px);
   background-size:
     24px 24px,
     24px 24px,
@@ -46,15 +324,29 @@ body,
     120px 120px;
 }
 
-/* Precision Swiss technical surface */
-.swiss-panel {
-  background-color: rgba(252, 253, 247, 0.9);
-  border: 1px solid rgba(85, 71, 119, 0.34);
-  box-shadow: 4px 4px 0 rgba(85, 71, 119, 0.11);
-  backdrop-filter: blur(10px);
+/* Precision Swiss technical surface — drafting vellum in STUDIO,
+   smoked drafting glass in TWILIGHT / PRISM. */
+.swiss-panel,
+.hud-panel-button {
+  background-color: var(--hud-panel-bg);
+  border: 1px solid var(--hud-panel-border);
+  box-shadow: var(--hud-panel-shadow);
+  -webkit-backdrop-filter: blur(var(--hud-panel-blur));
+  backdrop-filter: blur(var(--hud-panel-blur));
+  transition:
+    background-color 300ms ease,
+    border-color 300ms ease,
+    box-shadow 300ms ease,
+    color 200ms ease;
+}
+
+.hud-panel-button:hover {
+  background-color: var(--hud-active-bg);
+  border-color: var(--hud-active-border);
+  color: var(--hud-active-ink);
 }
 
 ::selection {
-  background-color: #f0f9c3;
-  color: #2c2342;
+  background-color: var(--hud-selection-bg);
+  color: var(--hud-selection-ink);
 }

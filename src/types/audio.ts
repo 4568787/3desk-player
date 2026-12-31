@@ -104,7 +104,8 @@ export interface LyricsOverlayProps {
   onClose?: () => void;
 }
 
-export type StageLightingPreset = 'twilight' | 'daylight' | 'prism';
+export type StageLightingPreset = 'daylight' | 'twilight' | 'prism';
+export type StageHardwareMode = 'duo' | 'deck' | 'case';
 
 export interface StageTrackEntry {
   id: string;
@@ -117,6 +118,7 @@ export interface StageTrackEntry {
 
 export interface StageSceneProps {
   isPlaying: boolean;
+  volume?: number;
   coverUrl?: string;
   trackTitle?: string;
   trackArtist?: string;
@@ -129,11 +131,13 @@ export interface StageSceneProps {
   duration: number;
   getAudioFrame: () => AudioFrame;
   lightingPreset?: StageLightingPreset;
+  hardwareMode?: StageHardwareMode;
   caseOpen?: boolean;
   discEjected?: boolean;
   levitate?: boolean;
   laserIntensity?: number;
   onToggleCaseOpen?: () => void;
+  onTogglePlay?: () => void;
 }
 
 export interface PlayerContextValue {

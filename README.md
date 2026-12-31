@@ -98,7 +98,7 @@ src/
   audio/             metadataExtractor, webAudioEngine (Web Audio / FFT / sink routing), sampleTrack
   lyrics/            lrcParser (clrc), LyricsOverlay (react-lrc, click-to-seek)
   player/            PlayerContext, HeadlessTransportBar (media-chrome media-store), TrackDrawer
-  scene/             StageCanvas, AcrylicCaseAssembly, LaserDiscMaterial, StudioBackdropAndEnv, acrylicTextures
+  scene/             StageCanvas, CdPlayerDeckAssembly, AcrylicCaseAssembly, LaserDiscMaterial, StudioBackdropAndEnv, acrylicTextures, microTextures
   types/             shared audio/player types
   App.tsx            workspace composition: stage, drawers, transport, drag-and-drop import
 build/               application icons (icon.ico, icon.png) for electron-builder

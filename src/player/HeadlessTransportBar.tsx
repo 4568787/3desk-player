@@ -47,10 +47,22 @@ const SPECTRUM_WIDTH = 64;
 const SPECTRUM_HEIGHT = 24;
 
 const ICON_BUTTON_CLASS =
-  'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[2px] border border-transparent text-[#554777] transition-colors duration-150 hover:border-[#554777]/35 hover:bg-[#F0F9C3] hover:text-[#2C2342] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#554777] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-transparent disabled:hover:bg-transparent disabled:hover:text-[#554777]';
+  'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[2px] border border-transparent text-[var(--hud-accent)] transition-colors duration-150 hover:border-[var(--hud-rule-strong)] hover:bg-[var(--hud-hover-bg)] hover:text-[var(--hud-hover-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-transparent disabled:hover:bg-transparent disabled:hover:text-[var(--hud-accent)]';
 
-const ACTIVE_BUTTON_CLASS =
-  'border-[#554777] bg-[#F0F9C3] text-[#2C2342] hover:bg-[#E6F4A8]';
+const ICON_BUTTON_BASE_CLASS =
+  'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[2px] border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)] disabled:cursor-not-allowed disabled:opacity-35';
+
+const ICON_BUTTON_ACTIVE_CLASS =
+  'border-[var(--hud-active-border)] bg-[var(--hud-active-bg)] text-[var(--hud-active-ink)] hover:bg-[var(--hud-active-hover)]';
+
+const TOGGLE_BUTTON_INACTIVE_CLASS =
+  'border-[var(--hud-rule-medium)] bg-[var(--hud-surface)] text-[var(--hud-accent)] hover:border-[var(--hud-accent)] hover:bg-[var(--hud-hover-bg)] hover:text-[var(--hud-hover-ink)]';
+
+function iconButtonClass(active: boolean): string {
+  return active
+    ? `${ICON_BUTTON_BASE_CLASS} ${ICON_BUTTON_ACTIVE_CLASS}`
+    : ICON_BUTTON_CLASS;
+}
 
 function clamp(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return min;
@@ -73,6 +85,35 @@ function MiniSpectrum({ getAudioFrame }: { getAudioFrame: () => AudioFrame }) {
     canvas.width = Math.round(SPECTRUM_WIDTH * dpr);
     canvas.height = Math.round(SPECTRUM_HEIGHT * dpr);
 
+    const palette = {
+      grid: 'rgba(85, 71, 119, 0.14)',
+      bar: '#554777',
+      idle: 'rgba(85, 71, 119, 0.25)',
+      peak: '#9bb833',
+    };
+    const readPalette = () => {
+      const styles = window.getComputedStyle(canvas);
+      const read = (name: string, fallback: string) =>
+        styles.getPropertyValue(name).trim() || fallback;
+      palette.grid = read('--hud-spectrum-grid', palette.grid);
+      palette.bar = read('--hud-spectrum-bar', palette.bar);
+      palette.idle = read('--hud-spectrum-idle', palette.idle);
+      palette.peak = read('--hud-spectrum-peak', palette.peak);
+    };
+    readPalette();
+
+    const themeHost = canvas.closest('[data-stage-theme]');
+    const themeObserver =
+      themeHost && typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(readPalette)
+        : null;
+    if (themeObserver && themeHost) {
+      themeObserver.observe(themeHost, {
+        attributes: true,
+        attributeFilter: ['data-stage-theme'],
+      });
+    }
+
     const gap = 1.5;
     const padX = 3;
     const padY = 3;
@@ -89,7 +130,7 @@ function MiniSpectrum({ getAudioFrame }: { getAudioFrame: () => AudioFrame }) {
       ctx.clearRect(0, 0, SPECTRUM_WIDTH, SPECTRUM_HEIGHT);
 
       // Subtle instrument grid hairline at mid-level
-      ctx.fillStyle = 'rgba(85, 71, 119, 0.14)';
+      ctx.fillStyle = palette.grid;
       ctx.fillRect(padX, Math.round(SPECTRUM_HEIGHT / 2), innerW, 0.5);
 
       const bins = frame.bins;
@@ -122,14 +163,12 @@ function MiniSpectrum({ getAudioFrame }: { getAudioFrame: () => AudioFrame }) {
         const x = padX + i * (barWidth + gap);
         const y = SPECTRUM_HEIGHT - padY - barHeight;
 
-        ctx.fillStyle = frame.active
-          ? '#554777'
-          : 'rgba(85, 71, 119, 0.25)';
+        ctx.fillStyle = frame.active ? palette.bar : palette.idle;
         ctx.fillRect(x, y, barWidth, barHeight);
 
         if (frame.active && peaks[i] > 0.12) {
           const peakY = SPECTRUM_HEIGHT - padY - Math.max(2, peaks[i] * innerH);
-          ctx.fillStyle = '#9BB833';
+          ctx.fillStyle = palette.peak;
           ctx.fillRect(x, peakY - 1.5, barWidth, 1.5);
         }
       }
@@ -138,13 +177,16 @@ function MiniSpectrum({ getAudioFrame }: { getAudioFrame: () => AudioFrame }) {
     };
 
     rafId = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      themeObserver?.disconnect();
+    };
   }, [getAudioFrame]);
 
   return (
     <div
       aria-hidden="true"
-      className="flex shrink-0 items-center border border-[#554777]/30 bg-[#F6F8EC] p-0.5"
+      className="flex shrink-0 items-center border border-[var(--hud-rule-mid)] bg-[var(--hud-well)] p-0.5"
       title="Web Audio FFT Telemetry"
     >
       <canvas
@@ -307,34 +349,34 @@ export function HeadlessTransportBar({
       <div
         role="region"
         aria-label="Playback controls"
-        className="swiss-panel pointer-events-auto relative flex w-full max-w-5xl flex-col rounded-[2px] border-[#554777]/45 shadow-[6px_6px_0_rgba(85,71,119,0.14)] lg:flex-row lg:items-stretch"
+        className="swiss-panel pointer-events-auto relative flex w-full max-w-5xl flex-col rounded-[2px] lg:flex-row lg:items-stretch"
       >
         {/* Left cell: Specimen / track info */}
-        <div className="flex min-w-0 items-center gap-3 border-b border-[#554777]/20 px-3.5 py-2.5 lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r xl:w-72">
+        <div className="flex min-w-0 items-center gap-3 border-b border-[var(--hud-rule-soft)] px-3.5 py-2.5 lg:w-64 lg:shrink-0 lg:border-r lg:border-b-0 xl:w-72">
           {hasTrack ? (
             coverUrl ? (
               <img
                 src={coverUrl}
                 alt=""
                 draggable={false}
-                className="h-12 w-12 shrink-0 rounded-[1px] border border-[#554777]/35 bg-[#F6F8EC] object-cover"
+                className="h-12 w-12 shrink-0 rounded-[1px] border border-[var(--hud-rule-strong)] bg-[var(--hud-well)] object-cover"
               />
             ) : (
               <div
                 aria-hidden="true"
-                className={`relative flex h-12 w-12 shrink-0 items-center justify-center border border-[#554777]/40 bg-[#F0F9C3] ${
+                className={`relative flex h-12 w-12 shrink-0 items-center justify-center border border-[#554777]/40 bg-[var(--hud-active-bg)] ${
                   isPlaying ? '[&>svg]:animate-spin [&>svg]:[animation-duration:6s]' : ''
                 }`}
               >
-                <Disc3 className="h-6 w-6 text-[#554777]" />
+                <Disc3 className="h-6 w-6 text-[var(--hud-on-lime)]" />
               </div>
             )
           ) : (
             <div
               aria-hidden="true"
-              className="flex h-12 w-12 shrink-0 items-center justify-center border border-dashed border-[#554777]/35 bg-[#F6F8EC]"
+              className="flex h-12 w-12 shrink-0 items-center justify-center border border-dashed border-[var(--hud-rule-strong)] bg-[var(--hud-well)]"
             >
-              <Disc3 className="h-5 w-5 text-[#554777]/55" />
+              <Disc3 className="h-5 w-5 text-[var(--hud-accent-faint)]" />
             </div>
           )}
 
@@ -342,29 +384,29 @@ export function HeadlessTransportBar({
             {hasTrack ? (
               <>
                 <p
-                  className="truncate text-[13px] font-bold tracking-[-0.015em] text-[#2C2342]"
+                  className="truncate text-[13px] font-bold tracking-[-0.015em] text-[var(--hud-ink)]"
                   title={title}
                 >
                   {title}
                 </p>
                 <p
-                  className="truncate text-[11px] text-[#6C6089]"
+                  className="truncate text-[11px] text-[var(--hud-muted)]"
                   title={artist}
                 >
                   {artist}
                 </p>
                 {technicalBadge ? (
-                  <span className="font-tech mt-1 inline-flex max-w-full items-center truncate border border-[#554777]/30 bg-[#F0F9C3] px-1.5 py-px text-[9px] font-bold tracking-[0.08em] text-[#2C2342] uppercase">
+                  <span className="font-tech mt-1 inline-flex max-w-full items-center truncate border border-[#554777]/30 bg-[var(--hud-active-bg)] px-1.5 py-px text-[9px] font-bold tracking-[0.08em] text-[var(--hud-active-ink)] uppercase">
                     {technicalBadge}
                   </span>
                 ) : null}
               </>
             ) : (
               <>
-                <p className="font-tech truncate text-[11px] font-bold tracking-[0.08em] text-[#554777] uppercase">
+                <p className="font-tech truncate text-[11px] font-bold tracking-[0.08em] text-[var(--hud-accent)] uppercase">
                   No track selected
                 </p>
-                <p className="mt-0.5 truncate text-[11px] text-[#6C6089]">
+                <p className="mt-0.5 truncate text-[11px] text-[var(--hud-muted)]">
                   Import local audio or load demo
                 </p>
               </>
@@ -382,10 +424,7 @@ export function HeadlessTransportBar({
               title={shuffle ? 'Shuffle on' : 'Shuffle off'}
               onClick={toggleShuffle}
               disabled={!hasTracks}
-              className={[
-                ICON_BUTTON_CLASS,
-                shuffle ? ACTIVE_BUTTON_CLASS : '',
-              ].join(' ')}
+              className={iconButtonClass(shuffle)}
             >
               <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -408,7 +447,7 @@ export function HeadlessTransportBar({
               onClick={togglePlay}
               disabled={!hasTrack}
               aria-busy={isLoading || undefined}
-              className="mx-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[2px] border border-[#554777] bg-[#554777] text-[#F0F9C3] shadow-[3px_3px_0_rgba(85,71,119,0.22)] transition-all duration-150 hover:bg-[#433761] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#554777] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FCFDF7] disabled:cursor-not-allowed disabled:opacity-35 disabled:shadow-none"
+              className="mx-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[2px] border border-[var(--hud-brand-edge)] bg-[var(--hud-brand-fill)] text-[var(--hud-brand-on)] shadow-[var(--hud-brand-shadow-lg)] transition-all duration-150 hover:bg-[var(--hud-brand-fill-hover)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--hud-focus-offset)] disabled:cursor-not-allowed disabled:opacity-35 disabled:shadow-none"
             >
               {isLoading ? (
                 <LoaderCircle
@@ -448,10 +487,7 @@ export function HeadlessTransportBar({
               title={`Repeat: ${repeatMode}`}
               onClick={cycleRepeatMode}
               disabled={!hasTracks}
-              className={[
-                ICON_BUTTON_CLASS,
-                repeatMode !== 'off' ? ACTIVE_BUTTON_CLASS : '',
-              ].join(' ')}
+              className={iconButtonClass(repeatMode !== 'off')}
             >
               {repeatMode === 'one' ? (
                 <Repeat1 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -463,20 +499,20 @@ export function HeadlessTransportBar({
 
           {/* Precision drafting ruler scrub bar */}
           <div className="flex items-center gap-2.5">
-            <span className="font-tech w-10 shrink-0 text-right text-[10px] font-semibold tabular-nums text-[#2C2342]">
+            <span className="font-tech w-10 shrink-0 text-right text-[10px] font-semibold tabular-nums text-[var(--hud-ink)]">
               {formatTime(clampedTime)}
             </span>
 
             <div className="group relative flex h-5 min-w-0 flex-1 items-center">
-              <div className="pointer-events-none relative h-2 w-full overflow-hidden border border-[#554777]/30 bg-[#F6F8EC] group-focus-within:ring-2 group-focus-within:ring-[#554777]/50">
+              <div className="pointer-events-none relative h-2 w-full overflow-hidden border border-[var(--hud-scrubber-border)] bg-[var(--hud-scrubber-rail)] group-focus-within:ring-2 group-focus-within:ring-[var(--hud-focus-ring-soft)]">
                 {/* Buffered span */}
                 <div
-                  className="absolute inset-y-0 left-0 bg-[#554777]/15 transition-[width] duration-150"
+                  className="absolute inset-y-0 left-0 bg-[var(--hud-scrubber-buffered)] transition-[width] duration-150"
                   style={{ width: `${bufferedPercent}%` }}
                 />
                 {/* Played span */}
                 <div
-                  className="absolute inset-y-0 left-0 bg-[#554777]"
+                  className="absolute inset-y-0 left-0 bg-[var(--hud-scrubber-played)]"
                   style={{ width: `${playedPercent}%` }}
                 />
                 {/* Subtle scale tick marks */}
@@ -485,7 +521,7 @@ export function HeadlessTransportBar({
                   className="absolute inset-0 opacity-25"
                   style={{
                     backgroundImage:
-                      'repeating-linear-gradient(to right, transparent 0, transparent 19px, rgba(85,71,119,0.5) 19px, rgba(85,71,119,0.5) 20px)',
+                      'repeating-linear-gradient(to right, transparent 0, transparent 19px, var(--hud-scrubber-tick) 19px, var(--hud-scrubber-tick) 20px)',
                   }}
                 />
               </div>
@@ -493,7 +529,7 @@ export function HeadlessTransportBar({
               {/* Precision reticle cursor */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 h-4 w-2 -translate-x-1/2 -translate-y-1/2 border-[1.5px] border-[#554777] bg-[#F0F9C3] shadow-xs transition-transform duration-100 group-hover:scale-y-110"
+                className="pointer-events-none absolute top-1/2 h-4 w-2 -translate-x-1/2 -translate-y-1/2 border-[1.5px] border-[var(--hud-reticle-border)] bg-[var(--hud-reticle-bg)] shadow-xs transition-transform duration-100 group-hover:scale-y-110"
                 style={{ left: `${playedPercent}%` }}
               />
 
@@ -512,14 +548,14 @@ export function HeadlessTransportBar({
               />
             </div>
 
-            <span className="font-tech w-10 shrink-0 text-[10px] font-medium tabular-nums text-[#6C6089]">
+            <span className="font-tech w-10 shrink-0 text-[10px] font-medium tabular-nums text-[var(--hud-muted)]">
               {formatTime(safeDuration)}
             </span>
           </div>
         </div>
 
         {/* Right cell: telemetry meter, output channel, playback rate, volume, drawer toggles */}
-        <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 border-t border-[#554777]/20 bg-[#F6F8EC]/60 px-3.5 py-2 lg:justify-end lg:border-l lg:border-t-0">
+        <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 border-t border-[var(--hud-rule-soft)] bg-[var(--hud-well-soft)] px-3.5 py-2 lg:justify-end lg:border-t-0 lg:border-l">
           <MiniSpectrum getAudioFrame={getAudioFrame} />
 
           {/* Output channel switcher (Silent monitor / alternate speaker channel) */}
@@ -538,10 +574,10 @@ export function HeadlessTransportBar({
                 });
               }}
               className={[
-                'font-tech inline-flex h-7 max-w-[7.5rem] shrink-0 items-center gap-1.5 rounded-[2px] border px-2 text-[10px] font-bold tracking-[0.06em] uppercase transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#554777]',
+                'font-tech inline-flex h-7 max-w-[7.5rem] shrink-0 items-center gap-1.5 rounded-[2px] border px-2 text-[10px] font-bold tracking-[0.06em] uppercase transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)]',
                 isSilentMonitor
-                  ? 'border-[#554777] bg-[#F0F9C3] text-[#2C2342] hover:bg-[#E6F4A8]'
-                  : 'border-[#554777]/30 bg-[#FCFDF7] text-[#554777] hover:border-[#554777] hover:bg-[#F0F9C3] hover:text-[#2C2342]',
+                  ? 'border-[var(--hud-active-border)] bg-[var(--hud-active-bg)] text-[var(--hud-active-ink)] hover:bg-[var(--hud-active-hover)]'
+                  : 'border-[var(--hud-rule-mid)] bg-[var(--hud-surface)] text-[var(--hud-accent)] hover:border-[var(--hud-accent)] hover:bg-[var(--hud-hover-bg)] hover:text-[var(--hud-hover-ink)]',
               ].join(' ')}
             >
               {isSilentMonitor ? (
@@ -562,10 +598,10 @@ export function HeadlessTransportBar({
               <div
                 role="menu"
                 aria-label="Select audio output channel"
-                className="swiss-panel absolute bottom-full right-0 z-50 mb-2 w-64 rounded-[2px] border-[#554777]/45 shadow-[5px_5px_0_rgba(85,71,119,0.16)]"
+                className="swiss-panel absolute right-0 bottom-full z-50 mb-2 w-64 rounded-[2px]"
               >
-                <div className="flex items-center justify-between border-b border-[#554777]/20 bg-[#F0F9C3]/70 px-3 py-1.5">
-                  <span className="font-tech text-[9px] font-bold tracking-[0.16em] text-[#554777] uppercase">
+                <div className="flex items-center justify-between border-b border-[var(--hud-rule-soft)] bg-[var(--hud-strip-strong)] px-3 py-1.5">
+                  <span className="font-tech text-[9px] font-bold tracking-[0.16em] text-[var(--hud-accent)] uppercase">
                     OUT // AUDIO CHANNEL
                   </span>
                   <button
@@ -573,13 +609,13 @@ export function HeadlessTransportBar({
                     onClick={() => void refreshOutputDevices()}
                     title="Refresh audio devices"
                     aria-label="Refresh audio devices"
-                    className="inline-flex h-5 w-5 items-center justify-center rounded-[2px] text-[#554777] transition hover:bg-[#554777] hover:text-[#F0F9C3]"
+                    className="inline-flex h-5 w-5 items-center justify-center rounded-[2px] text-[var(--hud-accent)] transition hover:bg-[var(--hud-brand-fill)] hover:text-[var(--hud-brand-on)]"
                   >
                     <RefreshCw className="h-3 w-3" aria-hidden="true" />
                   </button>
                 </div>
 
-                <div className="max-h-52 divide-y divide-[#554777]/12 overflow-y-auto">
+                <div className="max-h-52 divide-y divide-[var(--hud-rule-hair)] overflow-y-auto">
                   {outputDevices.map((device) => {
                     const selected = device.deviceId === activeOutputSinkId;
                     return (
@@ -595,8 +631,8 @@ export function HeadlessTransportBar({
                         className={[
                           'flex w-full items-center gap-2 px-3 py-2 text-left text-[11px] transition-colors',
                           selected
-                            ? 'bg-[#F0F9C3] font-bold text-[#2C2342]'
-                            : 'bg-[#FCFDF7] text-[#554777] hover:bg-[#F0F9C3]/45 hover:text-[#2C2342]',
+                            ? 'bg-[var(--hud-active-bg)] font-bold text-[var(--hud-active-ink)]'
+                            : 'bg-[var(--hud-surface)] text-[var(--hud-accent)] hover:bg-[var(--hud-hover-soft)] hover:text-[var(--hud-hover-ink)]',
                         ].join(' ')}
                       >
                         {device.kind === 'silent' ? (
@@ -608,7 +644,7 @@ export function HeadlessTransportBar({
                           {device.label}
                         </span>
                         {selected ? (
-                          <Check className="h-3.5 w-3.5 shrink-0 text-[#554777]" aria-hidden="true" />
+                          <Check className="h-3.5 w-3.5 shrink-0 text-[var(--hud-on-lime)]" aria-hidden="true" />
                         ) : null}
                       </button>
                     );
@@ -616,21 +652,21 @@ export function HeadlessTransportBar({
                 </div>
 
                 {canPickSystemOutput ? (
-                  <div className="border-t border-[#554777]/20 p-2">
+                  <div className="border-t border-[var(--hud-rule-soft)] p-2">
                     <button
                       type="button"
                       onClick={() => {
                         setOutputMenuOpen(false);
                         void pickSystemOutputDevice();
                       }}
-                      className="font-tech flex w-full items-center justify-center gap-1.5 rounded-[2px] border border-[#554777] bg-[#554777] px-2.5 py-1.5 text-[10px] font-bold tracking-[0.1em] text-[#F0F9C3] uppercase transition hover:bg-[#433761]"
+                      className="font-tech flex w-full items-center justify-center gap-1.5 rounded-[2px] border border-[var(--hud-brand-edge)] bg-[var(--hud-brand-fill)] px-2.5 py-1.5 text-[10px] font-bold tracking-[0.1em] text-[var(--hud-brand-on)] uppercase transition hover:bg-[var(--hud-brand-fill-hover)]"
                     >
                       <Speaker className="h-3 w-3" aria-hidden="true" />
                       Choose Output Device…
                     </button>
                   </div>
                 ) : !supportsOutputSelection ? (
-                  <p className="border-t border-[#554777]/15 bg-[#F6F8EC] px-3 py-1.5 text-[10px] text-[#6C6089]">
+                  <p className="border-t border-[var(--hud-rule-faint)] bg-[var(--hud-well)] px-3 py-1.5 text-[10px] text-[var(--hud-muted)]">
                     Browser lacks setSinkId; Silent Monitor still works via Web Audio gain.
                   </p>
                 ) : null}
@@ -643,7 +679,7 @@ export function HeadlessTransportBar({
             aria-label="Playback rate"
             title={`Playback speed: ${formatRate(rate)}`}
             onClick={handleRateClick}
-            className="font-tech inline-flex h-7 min-w-12 shrink-0 items-center justify-center rounded-[2px] border border-[#554777]/30 bg-[#FCFDF7] px-2 text-[10px] font-bold tabular-nums text-[#554777] transition-colors duration-150 hover:border-[#554777] hover:bg-[#F0F9C3] hover:text-[#2C2342] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#554777]"
+            className="font-tech inline-flex h-7 min-w-12 shrink-0 items-center justify-center rounded-[2px] border border-[var(--hud-rule-mid)] bg-[var(--hud-surface)] px-2 text-[10px] font-bold tabular-nums text-[var(--hud-accent)] transition-colors duration-150 hover:border-[var(--hud-accent)] hover:bg-[var(--hud-active-bg)] hover:text-[var(--hud-active-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)]"
           >
             {formatRate(rate)}
           </button>
@@ -674,13 +710,13 @@ export function HeadlessTransportBar({
               value={muted ? 0 : volume}
               onChange={handleVolumeChange}
               style={{
-                background: `linear-gradient(to right, #554777 ${volumePercent}%, rgba(85,71,119,0.18) ${volumePercent}%)`,
+                background: `linear-gradient(to right, var(--hud-slider-fill) ${volumePercent}%, var(--hud-slider-track) ${volumePercent}%)`,
               }}
-              className="h-1.5 w-16 cursor-pointer appearance-none rounded-[1px] outline-none focus-visible:ring-2 focus-visible:ring-[#554777] sm:w-20 [&::-moz-range-thumb]:h-3.5 [&::-moz-range-thumb]:w-2 [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:rounded-[1px] [&::-moz-range-thumb]:border-[1.5px] [&::-moz-range-thumb]:border-[#554777] [&::-moz-range-thumb]:bg-[#F0F9C3] [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-2 [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-[1px] [&::-webkit-slider-thumb]:border-[1.5px] [&::-webkit-slider-thumb]:border-[#554777] [&::-webkit-slider-thumb]:bg-[#F0F9C3]"
+              className="h-1.5 w-16 cursor-pointer appearance-none rounded-[1px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)] sm:w-20 [&::-moz-range-thumb]:h-3.5 [&::-moz-range-thumb]:w-2 [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:rounded-[1px] [&::-moz-range-thumb]:border-[1.5px] [&::-moz-range-thumb]:border-[var(--hud-slider-thumb-border)] [&::-moz-range-thumb]:bg-[var(--hud-slider-thumb-bg)] [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-2 [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-[1px] [&::-webkit-slider-thumb]:border-[1.5px] [&::-webkit-slider-thumb]:border-[var(--hud-slider-thumb-border)] [&::-webkit-slider-thumb]:bg-[var(--hud-slider-thumb-bg)]"
             />
           </div>
 
-          <div className="mx-0.5 hidden h-5 w-px bg-[#554777]/20 sm:block" />
+          <div className="mx-0.5 hidden h-5 w-px bg-[var(--hud-rule-soft)] sm:block" />
 
           <button
             type="button"
@@ -689,16 +725,16 @@ export function HeadlessTransportBar({
             title="Toggle track library"
             onClick={onToggleTracks}
             className={[
-              ICON_BUTTON_CLASS,
-              'relative border-[#554777]/25 bg-[#FCFDF7]',
-              tracksOpen ? ACTIVE_BUTTON_CLASS : '',
+              ICON_BUTTON_BASE_CLASS,
+              'relative',
+              tracksOpen ? ICON_BUTTON_ACTIVE_CLASS : TOGGLE_BUTTON_INACTIVE_CLASS,
             ].join(' ')}
           >
             <ListMusic className="h-4 w-4" aria-hidden="true" />
             {tracks.length > 0 ? (
               <span
                 aria-hidden="true"
-                className="font-tech absolute -right-1.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-[1px] border border-[#FCFDF7] bg-[#554777] px-1 text-[9px] font-bold leading-none text-[#F0F9C3]"
+                className="font-tech absolute -top-1.5 -right-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-[1px] border border-[var(--hud-surface)] bg-[var(--hud-brand-fill)] px-1 text-[9px] leading-none font-bold text-[var(--hud-brand-on)]"
               >
                 {tracks.length > 99 ? '99+' : tracks.length}
               </span>
@@ -712,9 +748,8 @@ export function HeadlessTransportBar({
             title="Toggle lyrics overlay"
             onClick={onToggleLyrics}
             className={[
-              ICON_BUTTON_CLASS,
-              'border-[#554777]/25 bg-[#FCFDF7]',
-              lyricsOpen ? ACTIVE_BUTTON_CLASS : '',
+              ICON_BUTTON_BASE_CLASS,
+              lyricsOpen ? ICON_BUTTON_ACTIVE_CLASS : TOGGLE_BUTTON_INACTIVE_CLASS,
             ].join(' ')}
           >
             <MicVocal className="h-4 w-4" aria-hidden="true" />

@@ -27,13 +27,13 @@ export interface TrackDrawerProps {
 }
 
 const TOOLBAR_SEGMENT_CLASS =
-  'font-tech inline-flex flex-1 h-8 items-center justify-center gap-1.5 border-r border-[#554777]/25 bg-[#FCFDF7] px-2.5 text-[10px] font-semibold tracking-[0.12em] text-[#554777] uppercase transition-colors duration-150 last:border-r-0 hover:bg-[#F0F9C3] hover:text-[#2C2342] focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#554777] disabled:cursor-not-allowed disabled:opacity-45';
+  'font-tech inline-flex h-8 flex-1 items-center justify-center gap-1.5 border-r border-[var(--hud-rule-medium)] bg-[var(--hud-surface)] px-2.5 text-[10px] font-semibold tracking-[0.12em] text-[var(--hud-accent)] uppercase transition-colors duration-150 last:border-r-0 hover:bg-[var(--hud-active-bg)] hover:text-[var(--hud-active-ink)] focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45';
 
 const PRIMARY_BUTTON_CLASS =
-  'font-tech inline-flex items-center justify-center gap-2 rounded-[2px] border border-[#554777] bg-[#554777] px-3.5 py-2.5 text-[11px] font-semibold tracking-[0.12em] text-[#F0F9C3] uppercase shadow-[3px_3px_0_rgba(85,71,119,0.2)] transition-all duration-150 hover:bg-[#433761] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#554777] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FCFDF7] disabled:cursor-not-allowed disabled:opacity-45';
+  'font-tech inline-flex items-center justify-center gap-2 rounded-[2px] border border-[var(--hud-brand-edge)] bg-[var(--hud-brand-fill)] px-3.5 py-2.5 text-[11px] font-semibold tracking-[0.12em] text-[var(--hud-brand-on)] uppercase shadow-[var(--hud-brand-shadow)] transition-all duration-150 hover:bg-[var(--hud-brand-fill-hover)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--hud-focus-offset)] disabled:cursor-not-allowed disabled:opacity-45';
 
 const SECONDARY_BUTTON_CLASS =
-  'font-tech inline-flex items-center justify-center gap-2 rounded-[2px] border border-[#554777]/35 bg-[#F0F9C3]/65 px-3.5 py-2 text-[11px] font-semibold tracking-[0.12em] text-[#2C2342] uppercase transition-colors duration-150 hover:border-[#554777] hover:bg-[#F0F9C3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#554777] disabled:cursor-not-allowed disabled:opacity-45';
+  'font-tech inline-flex items-center justify-center gap-2 rounded-[2px] border border-[var(--hud-secondary-border)] bg-[var(--hud-secondary-bg)] px-3.5 py-2 text-[11px] font-semibold tracking-[0.12em] text-[var(--hud-secondary-ink)] uppercase transition-colors duration-150 hover:border-[var(--hud-accent)] hover:bg-[var(--hud-secondary-hover-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)] disabled:cursor-not-allowed disabled:opacity-45';
 
 export function TrackDrawer({ onClose }: TrackDrawerProps) {
   const {
@@ -94,27 +94,27 @@ export function TrackDrawer({ onClose }: TrackDrawerProps) {
       onDrop={handleDrop}
       className={[
         'swiss-panel fixed left-6 top-[5.25rem] z-30 flex max-h-[calc(100vh-21.5rem)] w-80 max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-[2px] transition-colors duration-150 sm:left-8 sm:top-[5.5rem] sm:w-[22.5rem] lg:max-h-[calc(100vh-13.5rem)]',
-        isDragOver ? 'border-[#554777] ring-2 ring-[#554777]/35' : '',
+        isDragOver ? 'border-[var(--hud-active-border)] ring-2 ring-[var(--hud-drop-ring)]' : '',
       ].join(' ')}
     >
       {/* Blueprint technical index strip */}
-      <div className="flex items-center justify-between border-b border-[#554777]/20 bg-[#F0F9C3]/60 px-3.5 py-1.5">
-        <span className="font-tech text-[9px] font-bold tracking-[0.18em] text-[#554777] uppercase">
+      <div className="flex items-center justify-between border-b border-[var(--hud-rule-soft)] bg-[var(--hud-strip)] px-3.5 py-1.5">
+        <span className="font-tech text-[9px] font-bold tracking-[0.18em] text-[var(--hud-accent)] uppercase">
           FIG.01 // LOCAL ARCHIVE
         </span>
-        <span className="font-tech text-[9px] font-semibold tracking-[0.14em] text-[#554777]/80 uppercase tabular-nums">
+        <span className="font-tech text-[9px] font-semibold tracking-[0.14em] text-[var(--hud-accent-soft)] uppercase tabular-nums">
           {String(tracks.length).padStart(2, '0')}{' '}
           {tracks.length === 1 ? 'ITEM' : 'ITEMS'}
         </span>
       </div>
 
       {/* Main Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-[#554777]/20 px-3.5 py-2.5">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--hud-rule-soft)] px-3.5 py-2.5">
         <div className="flex min-w-0 items-baseline gap-2.5">
-          <h2 className="truncate text-[15px] font-bold tracking-[-0.02em] text-[#2C2342]">
+          <h2 className="truncate text-[15px] font-bold tracking-[-0.02em] text-[var(--hud-ink)]">
             Local Library
           </h2>
-          <span className="font-tech shrink-0 border border-[#554777]/25 bg-[#F6F8EC] px-1.5 py-px text-[10px] font-semibold tabular-nums text-[#554777]">
+          <span className="font-tech shrink-0 border border-[var(--hud-rule-medium)] bg-[var(--hud-well)] px-1.5 py-px text-[10px] font-semibold tabular-nums text-[var(--hud-accent)]">
             {tracks.length} {tracks.length === 1 ? 'track' : 'tracks'}
           </span>
         </div>
@@ -124,7 +124,7 @@ export function TrackDrawer({ onClose }: TrackDrawerProps) {
             onClick={onClose}
             aria-label="Close track library"
             title="Close"
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[2px] border border-transparent text-[#554777]/75 transition-colors duration-150 hover:border-[#554777]/30 hover:bg-[#F0F9C3] hover:text-[#2C2342] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#554777]"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[2px] border border-transparent text-[var(--hud-accent-soft)] transition-colors duration-150 hover:border-[var(--hud-rule-mid)] hover:bg-[var(--hud-active-bg)] hover:text-[var(--hud-active-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)]"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -132,7 +132,7 @@ export function TrackDrawer({ onClose }: TrackDrawerProps) {
       </div>
 
       {/* Segmented Switch Toolbar */}
-      <div className="flex border-b border-[#554777]/25">
+      <div className="flex border-b border-[var(--hud-rule-medium)]">
         <button
           type="button"
           onClick={openFilePicker}
@@ -165,7 +165,7 @@ export function TrackDrawer({ onClose }: TrackDrawerProps) {
             type="button"
             onClick={clearTracks}
             title="Remove all tracks"
-            className={`${TOOLBAR_SEGMENT_CLASS} hover:bg-[#B43B4A]/10 hover:text-[#962D3B]`}
+            className={`${TOOLBAR_SEGMENT_CLASS} hover:bg-[var(--hud-danger-hover-bg)] hover:text-[var(--hud-danger-hover-ink)]`}
           >
             <ListX className="h-3.5 w-3.5" aria-hidden="true" />
             Clear
@@ -185,10 +185,10 @@ export function TrackDrawer({ onClose }: TrackDrawerProps) {
       {isImporting ? (
         <div
           role="status"
-          className="font-tech flex items-center gap-2 border-b border-[#554777]/20 bg-[#F0F9C3] px-3.5 py-2 text-[10px] font-semibold tracking-[0.06em] text-[#2C2342] uppercase"
+          className="font-tech flex items-center gap-2 border-b border-[var(--hud-rule-soft)] bg-[var(--hud-active-bg)] px-3.5 py-2 text-[10px] font-semibold tracking-[0.06em] text-[var(--hud-active-ink)] uppercase"
         >
           <LoaderCircle
-            className="h-3.5 w-3.5 shrink-0 animate-spin text-[#554777]"
+            className="h-3.5 w-3.5 shrink-0 animate-spin text-[var(--hud-on-lime)]"
             aria-hidden="true"
           />
           <span>Parsing metadata &amp; cover tags…</span>
@@ -198,7 +198,7 @@ export function TrackDrawer({ onClose }: TrackDrawerProps) {
       {errorMessage ? (
         <div
           role="alert"
-          className="flex items-start gap-2 border-b border-[#B43B4A]/30 bg-[#FDF2F3] px-3.5 py-2 text-[11px] leading-snug text-[#8F2835]"
+          className="flex items-start gap-2 border-b border-[var(--hud-danger-border)] bg-[var(--hud-danger-bg)] px-3.5 py-2 text-[11px] leading-snug text-[var(--hud-danger-ink)]"
         >
           <CircleExclamationPoint
             className="mt-0.5 h-3.5 w-3.5 shrink-0"
@@ -211,29 +211,29 @@ export function TrackDrawer({ onClose }: TrackDrawerProps) {
       {/* Empty drafting dropzone */}
       {tracks.length === 0 ? (
         <div className="p-3.5">
-          <div className="relative flex flex-col items-center gap-3 border border-dashed border-[#554777]/45 bg-[#F6F8EC]/85 px-5 py-5 text-center">
+          <div className="relative flex flex-col items-center gap-3 border border-dashed border-[var(--hud-rule-heavy)] bg-[var(--hud-well-glass)] px-5 py-5 text-center">
             {/* Corner registration marks */}
-            <span aria-hidden="true" className="absolute -left-px -top-px h-2 w-2 border-l-2 border-t-2 border-[#554777]" />
-            <span aria-hidden="true" className="absolute -right-px -top-px h-2 w-2 border-r-2 border-t-2 border-[#554777]" />
-            <span aria-hidden="true" className="absolute -bottom-px -left-px h-2 w-2 border-b-2 border-l-2 border-[#554777]" />
-            <span aria-hidden="true" className="absolute -bottom-px -right-px h-2 w-2 border-b-2 border-r-2 border-[#554777]" />
+            <span aria-hidden="true" className="absolute -left-px -top-px h-2 w-2 border-l-2 border-t-2 border-[var(--hud-accent)]" />
+            <span aria-hidden="true" className="absolute -right-px -top-px h-2 w-2 border-r-2 border-t-2 border-[var(--hud-accent)]" />
+            <span aria-hidden="true" className="absolute -bottom-px -left-px h-2 w-2 border-b-2 border-l-2 border-[var(--hud-accent)]" />
+            <span aria-hidden="true" className="absolute -bottom-px -right-px h-2 w-2 border-b-2 border-r-2 border-[var(--hud-accent)]" />
 
             <div
               aria-hidden="true"
-              className="flex h-11 w-11 items-center justify-center rounded-[2px] border border-[#554777]/35 bg-[#F0F9C3]"
+              className="flex h-11 w-11 items-center justify-center rounded-[2px] border border-[var(--hud-rule-strong)] bg-[var(--hud-active-bg)]"
             >
-              <FileMusic className="h-5 w-5 text-[#554777]" />
+              <FileMusic className="h-5 w-5 text-[var(--hud-on-lime)]" />
             </div>
 
             <div className="space-y-1.5">
-              <p className="text-balance text-[13px] font-bold tracking-[-0.01em] text-[#2C2342]">
+              <p className="text-balance text-[13px] font-bold tracking-[-0.01em] text-[var(--hud-ink)]">
                 Drop local audio &amp; .lrc files here
               </p>
-              <p className="font-tech text-[9px] font-semibold tracking-[0.14em] text-[#554777]/80 uppercase">
+              <p className="font-tech text-[9px] font-semibold tracking-[0.14em] text-[var(--hud-accent-soft)] uppercase">
                 MP3 · FLAC · WAV · OGG · M4A · OPUS · LRC
               </p>
-              <p className="text-[11px] leading-relaxed text-[#6C6089]">
-                Decoded locally in browser. Sidecar <code className="font-tech text-[#554777]">.lrc</code> files pair automatically by filename.
+              <p className="text-[11px] leading-relaxed text-[var(--hud-muted)]">
+                Decoded locally in browser. Sidecar <code className="font-tech text-[var(--hud-accent)]">.lrc</code> files pair automatically by filename.
               </p>
             </div>
 
@@ -260,15 +260,15 @@ export function TrackDrawer({ onClose }: TrackDrawerProps) {
                 disabled={isImporting}
                 className={SECONDARY_BUTTON_CLASS}
               >
-                <Sparkles className="h-3.5 w-3.5 text-[#554777]" aria-hidden="true" />
+                <Sparkles className="h-3.5 w-3.5 text-[var(--hud-accent)]" aria-hidden="true" />
                 Load Demo Track
               </button>
             </div>
           </div>
         </div>
       ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-color:rgba(85,71,119,0.28)_transparent] [scrollbar-width:thin]">
-          <ul className="divide-y divide-[#554777]/15" aria-label="Local tracks">
+        <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--hud-scrollbar-thumb)_transparent] [scrollbar-width:thin]">
+          <ul className="divide-y divide-[var(--hud-rule-faint)]" aria-label="Local tracks">
             {tracks.map((track, idx) => {
               const title = track.metadata.title || track.fileName;
               const artist = track.metadata.artist || 'Unknown Artist';
@@ -292,28 +292,28 @@ export function TrackDrawer({ onClose }: TrackDrawerProps) {
                     onClick={() => selectTrack(track.id, true)}
                     aria-current={isCurrent ? 'true' : undefined}
                     className={[
-                      'relative flex w-full items-center gap-2.5 px-3 py-2.5 pr-9 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#554777]',
+                      'relative flex w-full items-center gap-2.5 px-3 py-2.5 pr-9 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--hud-focus-ring)]',
                       isCurrent
-                        ? 'bg-[#F0F9C3]'
-                        : 'bg-transparent hover:bg-[#F0F9C3]/40',
+                        ? 'bg-[var(--hud-row-active-bg)]'
+                        : 'bg-transparent hover:bg-[var(--hud-hover-faint)]',
                     ].join(' ')}
                   >
                     {isCurrent ? (
                       <span
                         aria-hidden="true"
-                        className="absolute inset-y-0 left-0 w-[3px] bg-[#554777]"
+                        className="absolute inset-y-0 left-0 w-[3px] bg-[var(--hud-row-active-rule)]"
                       />
                     ) : null}
 
                     {/* Index numeral */}
-                    <span className="font-tech w-5 shrink-0 text-[10px] font-semibold tabular-nums text-[#554777]/65">
+                    <span className="font-tech w-5 shrink-0 text-[10px] font-semibold tabular-nums text-[var(--hud-accent-soft)]">
                       {String(idx + 1).padStart(2, '0')}
                     </span>
 
                     {/* Cover specimen */}
                     <span
                       aria-hidden="true"
-                      className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[1px] border border-[#554777]/30 bg-[#F6F8EC]"
+                      className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[1px] border border-[var(--hud-rule-mid)] bg-[var(--hud-well)]"
                     >
                       {track.metadata.coverUrl ? (
                         <img
@@ -323,7 +323,7 @@ export function TrackDrawer({ onClose }: TrackDrawerProps) {
                           className="h-full w-full object-cover"
                         />
                       ) : (
-                        <Disc3 className="h-4 w-4 text-[#554777]/60" />
+                        <Disc3 className="h-4 w-4 text-[var(--hud-accent-muted)]" />
                       )}
                     </span>
 
@@ -333,7 +333,7 @@ export function TrackDrawer({ onClose }: TrackDrawerProps) {
                           <span
                             aria-hidden="true"
                             className={[
-                              'h-1.5 w-1.5 shrink-0 rounded-[1px] bg-[#554777]',
+                              'h-1.5 w-1.5 shrink-0 rounded-[1px] bg-[var(--hud-row-active-rule)]',
                               isPlaying ? 'motion-safe:animate-pulse' : 'opacity-50',
                             ].join(' ')}
                           />
@@ -341,41 +341,41 @@ export function TrackDrawer({ onClose }: TrackDrawerProps) {
                         <span
                           className={`truncate text-[13px] tracking-[-0.01em] ${
                             isCurrent
-                              ? 'font-bold text-[#2C2342]'
-                              : 'font-medium text-[#2C2342]'
+                              ? 'font-bold text-[var(--hud-row-active-ink)]'
+                              : 'font-medium text-[var(--hud-ink)]'
                           }`}
                           title={title}
                         >
                           {title}
                         </span>
                       </span>
-                      <span className="block truncate text-[11px] text-[#6C6089]">
+                      <span className="block truncate text-[11px] text-[var(--hud-muted)]">
                         {artist}
                       </span>
                       <span className="mt-1 flex flex-wrap items-center gap-1">
                         {album ? (
                           <span
-                            className="max-w-[8rem] truncate border border-[#554777]/20 bg-[#FCFDF7]/85 px-1.5 py-px text-[9px] font-medium text-[#554777]"
+                            className="max-w-[8rem] truncate border border-[var(--hud-rule-soft)] bg-[var(--hud-surface-soft)] px-1.5 py-px text-[9px] font-medium text-[var(--hud-accent)]"
                             title={album}
                           >
                             {album}
                           </span>
                         ) : null}
                         <span
-                          className="font-tech border border-[#554777]/30 bg-[#FCFDF7] px-1.5 py-px text-[9px] font-bold tracking-[0.06em] text-[#554777]"
+                          className="font-tech border border-[var(--hud-rule-mid)] bg-[var(--hud-surface)] px-1.5 py-px text-[9px] font-bold tracking-[0.06em] text-[var(--hud-accent)]"
                           title={technicalBadge ?? formatLabel}
                         >
                           {formatLabel}
                         </span>
                         {hasLyrics ? (
-                          <span className="font-tech bg-[#554777] px-1.5 py-px text-[9px] font-bold tracking-[0.08em] text-[#F0F9C3]">
+                          <span className="font-tech bg-[var(--hud-brand-fill)] px-1.5 py-px text-[9px] font-bold tracking-[0.08em] text-[var(--hud-brand-on)]">
                             LRC
                           </span>
                         ) : null}
                       </span>
                     </span>
 
-                    <span className="font-tech shrink-0 self-start pt-0.5 text-[10px] font-semibold tabular-nums text-[#554777]/75">
+                    <span className="font-tech shrink-0 self-start pt-0.5 text-[10px] font-semibold tabular-nums text-[var(--hud-accent-soft)]">
                       {durationLabel}
                     </span>
                   </button>
@@ -385,7 +385,7 @@ export function TrackDrawer({ onClose }: TrackDrawerProps) {
                     onClick={() => removeTrack(track.id)}
                     aria-label={`Remove ${title} from library`}
                     title="Remove from library"
-                    className="absolute right-1.5 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-[2px] border border-[#554777]/30 bg-[#FCFDF7] text-[#554777] opacity-0 transition hover:border-[#B43B4A] hover:bg-[#FDF2F3] hover:text-[#962D3B] focus-visible:opacity-100 group-hover:opacity-100"
+                    className="absolute top-1/2 right-1.5 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-[2px] border border-[var(--hud-rule-mid)] bg-[var(--hud-surface)] text-[var(--hud-accent)] opacity-0 transition hover:border-[var(--hud-danger-solid)] hover:bg-[var(--hud-danger-bg)] hover:text-[var(--hud-danger-hover-ink)] focus-visible:opacity-100 group-hover:opacity-100"
                   >
                     <X className="h-3 w-3" aria-hidden="true" />
                   </button>
@@ -398,21 +398,21 @@ export function TrackDrawer({ onClose }: TrackDrawerProps) {
 
       {/* Rationalist keyboard footer */}
       {tracks.length > 0 ? (
-        <div className="font-tech flex shrink-0 items-center justify-between gap-2 border-t border-[#554777]/20 bg-[#F6F8EC]/90 px-3.5 py-1.5 text-[9px] font-medium tracking-[0.08em] text-[#6C6089] uppercase">
+        <div className="font-tech flex shrink-0 items-center justify-between gap-2 border-t border-[var(--hud-rule-soft)] bg-[var(--hud-well-strong)] px-3.5 py-1.5 text-[9px] font-medium tracking-[0.08em] text-[var(--hud-muted)] uppercase">
           <span>
-            <kbd className="border border-[#554777]/30 bg-[#FCFDF7] px-1 py-px text-[#554777]">
+            <kbd className="border border-[var(--hud-rule-mid)] bg-[var(--hud-surface)] px-1 py-px text-[var(--hud-accent)]">
               SPACE
             </kbd>{' '}
             PLAY
           </span>
           <span className="hidden sm:inline">
-            <kbd className="border border-[#554777]/30 bg-[#FCFDF7] px-1 py-px text-[#554777]">
+            <kbd className="border border-[var(--hud-rule-mid)] bg-[var(--hud-surface)] px-1 py-px text-[var(--hud-accent)]">
               ←/→
             </kbd>{' '}
             ±5S
           </span>
           <span>
-            <kbd className="border border-[#554777]/30 bg-[#FCFDF7] px-1 py-px text-[#554777]">
+            <kbd className="border border-[var(--hud-rule-mid)] bg-[var(--hud-surface)] px-1 py-px text-[var(--hud-accent)]">
               M
             </kbd>{' '}
             MUTE

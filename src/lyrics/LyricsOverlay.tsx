@@ -33,36 +33,42 @@ interface SourceBadge {
 const SOURCE_BADGES: Record<LrcSource, SourceBadge> = {
   embedded: {
     label: 'Embedded',
-    chipClassName: 'border-[#554777]/35 bg-[#F6F8EC] text-[#554777]',
-    dotClassName: 'bg-[#554777]',
+    chipClassName:
+      'border-[var(--hud-rule-strong)] bg-[var(--hud-well)] text-[var(--hud-accent)]',
+    dotClassName: 'bg-[var(--hud-accent)]',
   },
   sidecar: {
     label: 'Sidecar .lrc',
-    chipClassName: 'border-[#554777] bg-[#F0F9C3] text-[#2C2342]',
-    dotClassName: 'bg-[#554777]',
+    chipClassName:
+      'border-[var(--hud-active-border)] bg-[var(--hud-active-bg)] text-[var(--hud-active-ink)]',
+    dotClassName: 'bg-[var(--hud-on-lime)]',
   },
   manual: {
     label: 'Manual .lrc',
-    chipClassName: 'border-[#554777] bg-[#F0F9C3] text-[#2C2342]',
-    dotClassName: 'bg-[#554777]',
+    chipClassName:
+      'border-[var(--hud-active-border)] bg-[var(--hud-active-bg)] text-[var(--hud-active-ink)]',
+    dotClassName: 'bg-[var(--hud-on-lime)]',
   },
   demo: {
     label: 'Demo',
-    chipClassName: 'border-[#554777] bg-[#554777] text-[#F0F9C3]',
-    dotClassName: 'bg-[#F0F9C3]',
+    chipClassName:
+      'border-[var(--hud-brand-edge)] bg-[var(--hud-brand-fill)] text-[var(--hud-brand-on)]',
+    dotClassName: 'bg-[var(--hud-brand-on)]',
   },
 };
 
 const UNTAGGED_LYRICS_BADGE: SourceBadge = {
   label: 'Lyrics',
-  chipClassName: 'border-[#554777]/30 bg-[#F6F8EC] text-[#554777]',
-  dotClassName: 'bg-[#554777]',
+  chipClassName:
+    'border-[var(--hud-rule-mid)] bg-[var(--hud-well)] text-[var(--hud-accent)]',
+  dotClassName: 'bg-[var(--hud-accent)]',
 };
 
 const NO_LYRICS_BADGE: SourceBadge = {
   label: 'No Lyrics',
-  chipClassName: 'border-[#554777]/20 bg-[#F6F8EC] text-[#6C6089]',
-  dotClassName: 'bg-[#6C6089]/55',
+  chipClassName:
+    'border-[var(--hud-rule-soft)] bg-[var(--hud-well)] text-[var(--hud-muted)]',
+  dotClassName: 'bg-[var(--hud-muted)]',
 };
 
 const AUTO_SCROLL_RECOVER_INTERVAL_MS = 3000;
@@ -70,7 +76,7 @@ const FILE_ERROR_DISMISS_MS = 3200;
 const ACCEPTED_LYRIC_FILE_PATTERN = /\.(?:lrc|txt)$/i;
 
 const SCROLLBAR_CLASSES =
-  '[scrollbar-width:thin] [scrollbar-color:rgba(85,71,119,0.28)_transparent] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[#554777]/25 [&::-webkit-scrollbar-thumb:hover]:bg-[#554777]/45';
+  '[scrollbar-width:thin] [scrollbar-color:var(--hud-scrollbar-thumb)_transparent] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[var(--hud-scrollbar-thumb-soft)] [&::-webkit-scrollbar-thumb:hover]:bg-[var(--hud-scrollbar-thumb-hover)]';
 
 function formatClock(ms: number): string {
   const safeMs = Number.isFinite(ms) ? Math.max(0, ms) : 0;
@@ -124,16 +130,16 @@ const LyricRow = memo(function LyricRow({
       title={`Jump to ${formatClock(startMillisecond)}`}
       className={[
         'group relative flex w-full items-start gap-2.5 border-b border-transparent px-3 py-2 text-left outline-none transition-colors duration-150',
-        'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#554777]',
+        'focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)] focus-visible:ring-inset',
         active
-          ? 'border-[#554777]/20 bg-[#F0F9C3] text-[#2C2342]'
-          : 'text-[#554777]/65 hover:bg-[#F0F9C3]/45 hover:text-[#2C2342]',
+          ? 'border-[var(--hud-rule-soft)] bg-[var(--hud-lyric-active-bg)] text-[var(--hud-lyric-active-ink)]'
+          : 'text-[var(--hud-accent-soft)] hover:bg-[var(--hud-hover-soft)] hover:text-[var(--hud-hover-ink)]',
       ].join(' ')}
     >
       {active ? (
         <span
           aria-hidden="true"
-          className="absolute inset-y-0 left-0 w-[3px] bg-[#554777]"
+          className="absolute inset-y-0 left-0 w-[3px] bg-[var(--hud-lyric-active-rule)]"
         />
       ) : null}
 
@@ -141,7 +147,7 @@ const LyricRow = memo(function LyricRow({
         className={[
           'min-w-0 flex-1 break-words',
           active
-            ? 'text-[16px] font-bold leading-7 tracking-[-0.015em] text-[#2C2342] sm:text-[17px] sm:leading-8'
+            ? 'text-[16px] leading-7 font-bold tracking-[-0.015em] text-[var(--hud-lyric-active-ink)] sm:text-[17px] sm:leading-8'
             : 'text-[14px] font-medium leading-6 sm:text-[15px]',
         ].join(' ')}
       >
@@ -151,8 +157,8 @@ const LyricRow = memo(function LyricRow({
               key={`${wordIndex}-${word.startMs}`}
               className={
                 word.startMs <= karaokeTimeMs
-                  ? 'text-[#2C2342] transition-colors duration-150'
-                  : 'text-[#554777]/45 transition-colors duration-150'
+                  ? 'text-[var(--hud-karaoke-ink)] transition-colors duration-150'
+                  : 'text-[var(--hud-karaoke-dim)] transition-colors duration-150'
               }
             >
               {word.content}
@@ -161,7 +167,7 @@ const LyricRow = memo(function LyricRow({
         ) : hasText ? (
           content
         ) : (
-          <span aria-hidden="true" className="font-tech text-[#554777]/45">
+          <span aria-hidden="true" className="font-tech text-[var(--hud-accent-faint)]">
             ···
           </span>
         )}
@@ -172,8 +178,8 @@ const LyricRow = memo(function LyricRow({
         className={[
           'font-tech mt-1 shrink-0 px-1.5 py-0.5 text-[9px] font-bold tabular-nums transition-opacity duration-150',
           active
-            ? 'bg-[#554777] text-[#F0F9C3] opacity-100'
-            : 'border border-[#554777]/25 bg-[#FCFDF7] text-[#554777] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100',
+            ? 'bg-[var(--hud-lyric-active-meta-bg)] text-[var(--hud-lyric-active-meta-ink)] opacity-100'
+            : 'border border-[var(--hud-rule-medium)] bg-[var(--hud-surface)] text-[var(--hud-accent)] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100',
         ].join(' ')}
       >
         {formatClock(startMillisecond)}
@@ -348,38 +354,38 @@ export const LyricsOverlay: FC<LyricsOverlayProps> = ({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       className={[
-        'swiss-panel pointer-events-auto relative flex max-h-[calc(100vh-21.5rem)] w-80 flex-col overflow-hidden rounded-[2px] text-[#2C2342] transition-colors duration-150 sm:w-[22.5rem] lg:max-h-[calc(100vh-13.5rem)]',
-        isDragging ? 'border-[#554777] ring-2 ring-[#554777]/35' : '',
+        'swiss-panel pointer-events-auto relative flex max-h-[calc(100vh-21.5rem)] w-80 flex-col overflow-hidden rounded-[2px] text-[var(--hud-ink)] transition-colors duration-150 sm:w-[22.5rem] lg:max-h-[calc(100vh-13.5rem)]',
+        isDragging ? 'border-[var(--hud-active-border)] ring-2 ring-[var(--hud-drop-ring)]' : '',
       ].join(' ')}
     >
       {/* Blueprint index strip */}
-      <div className="flex shrink-0 items-center justify-between border-b border-[#554777]/20 bg-[#F0F9C3]/60 px-3.5 py-1.5">
-        <span className="font-tech text-[9px] font-bold tracking-[0.18em] text-[#554777] uppercase">
+      <div className="flex shrink-0 items-center justify-between border-b border-[var(--hud-rule-soft)] bg-[var(--hud-strip)] px-3.5 py-1.5">
+        <span className="font-tech text-[9px] font-bold tracking-[0.18em] text-[var(--hud-accent)] uppercase">
           FIG.02 // LYRIC TRANSCRIPT
         </span>
-        <span className="font-tech text-[9px] font-semibold tracking-[0.14em] text-[#554777]/80 uppercase">
+        <span className="font-tech text-[9px] font-semibold tracking-[0.14em] text-[var(--hud-accent-soft)] uppercase">
           {hasSyncedLines ? 'TIMECODE SYNC' : hasUnsyncedLines ? 'PLAIN TEXT' : 'EMPTY'}
         </span>
       </div>
 
       {/* Header */}
-      <header className="flex shrink-0 flex-col gap-2.5 border-b border-[#554777]/20 px-3.5 py-2.5">
+      <header className="flex shrink-0 flex-col gap-2.5 border-b border-[var(--hud-rule-soft)] px-3.5 py-2.5">
         <div className="flex items-start gap-2">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <span
               aria-hidden="true"
-              className="grid size-8 shrink-0 place-items-center rounded-[2px] border border-[#554777]/35 bg-[#F0F9C3] text-[#554777]"
+              className="grid size-8 shrink-0 place-items-center rounded-[2px] border border-[var(--hud-rule-strong)] bg-[var(--hud-active-bg)] text-[var(--hud-on-lime)]"
             >
               <AudioLines className="size-4" />
             </span>
             <div className="min-w-0 flex-1">
               <h2
-                className="truncate text-[14px] font-bold tracking-[-0.015em] text-[#2C2342]"
+                className="truncate text-[14px] font-bold tracking-[-0.015em] text-[var(--hud-ink)]"
                 title={title}
               >
                 {title}
               </h2>
-              <p className="truncate text-[11px] text-[#6C6089]" title={subtitle}>
+              <p className="truncate text-[11px] text-[var(--hud-muted)]" title={subtitle}>
                 {subtitle}
               </p>
             </div>
@@ -390,7 +396,7 @@ export const LyricsOverlay: FC<LyricsOverlayProps> = ({
               onClick={onClose}
               aria-label="Close lyrics"
               title="Close lyrics"
-              className="grid size-7 shrink-0 place-items-center rounded-[2px] border border-transparent text-[#554777]/75 outline-none transition-colors hover:border-[#554777]/30 hover:bg-[#F0F9C3] hover:text-[#2C2342] focus-visible:ring-2 focus-visible:ring-[#554777]"
+              className="grid size-7 shrink-0 place-items-center rounded-[2px] border border-transparent text-[var(--hud-accent-soft)] outline-none transition-colors hover:border-[var(--hud-rule-mid)] hover:bg-[var(--hud-active-bg)] hover:text-[var(--hud-active-ink)] focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)]"
             >
               <X className="size-3.5" aria-hidden="true" />
             </button>
@@ -418,7 +424,7 @@ export const LyricsOverlay: FC<LyricsOverlayProps> = ({
           <button
             type="button"
             onClick={openFilePicker}
-            className="font-tech inline-flex shrink-0 items-center gap-1.5 rounded-[2px] border border-[#554777]/30 bg-[#FCFDF7] px-2.5 py-1 text-[10px] font-semibold tracking-[0.08em] text-[#554777] uppercase outline-none transition-colors hover:border-[#554777] hover:bg-[#F0F9C3] hover:text-[#2C2342] focus-visible:ring-2 focus-visible:ring-[#554777]"
+            className="font-tech inline-flex shrink-0 items-center gap-1.5 rounded-[2px] border border-[var(--hud-rule-mid)] bg-[var(--hud-surface)] px-2.5 py-1 text-[10px] font-semibold tracking-[0.08em] text-[var(--hud-accent)] uppercase outline-none transition-colors hover:border-[var(--hud-accent)] hover:bg-[var(--hud-active-bg)] hover:text-[var(--hud-active-ink)] focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)]"
           >
             <FileUp className="size-3" aria-hidden="true" />
             Load .lrc
@@ -438,14 +444,14 @@ export const LyricsOverlay: FC<LyricsOverlayProps> = ({
       {fileError !== null ? (
         <div
           role="alert"
-          className="border-b border-[#B43B4A]/30 bg-[#FDF2F3] px-3.5 py-2 text-xs leading-5 text-[#8F2835]"
+          className="border-b border-[var(--hud-danger-border)] bg-[var(--hud-danger-bg)] px-3.5 py-2 text-xs leading-5 text-[var(--hud-danger-ink)]"
         >
           {fileError}
         </div>
       ) : null}
 
       {hasSyncedLines ? (
-        <div className="relative flex h-[min(48vh,25rem)] min-h-0 shrink flex-col bg-[#FCFDF7]">
+        <div className="relative flex h-[min(48vh,25rem)] min-h-0 shrink flex-col bg-[var(--hud-surface)]">
           <Lrc
             lrc={doc.normalizedLrc}
             currentMillisecond={currentTimeMs}
@@ -465,7 +471,7 @@ export const LyricsOverlay: FC<LyricsOverlayProps> = ({
             <button
               type="button"
               onClick={handleSyncToCurrent}
-              className="font-tech absolute bottom-3 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-[2px] border border-[#554777] bg-[#554777] px-3 py-1.5 text-[10px] font-bold tracking-[0.1em] text-[#F0F9C3] uppercase shadow-[3px_3px_0_rgba(85,71,119,0.2)] outline-none transition-colors hover:bg-[#433761] focus-visible:ring-2 focus-visible:ring-[#554777]"
+              className="font-tech absolute bottom-3 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-[2px] border border-[var(--hud-brand-edge)] bg-[var(--hud-brand-fill)] px-3 py-1.5 text-[10px] font-bold tracking-[0.1em] text-[var(--hud-brand-on)] uppercase shadow-[var(--hud-brand-shadow)] outline-none transition-colors hover:bg-[var(--hud-brand-fill-hover)] focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)]"
             >
               <LocateFixed className="size-3.5" aria-hidden="true" />
               Sync to current
@@ -474,8 +480,8 @@ export const LyricsOverlay: FC<LyricsOverlayProps> = ({
         </div>
       ) : hasUnsyncedLines ? (
         <div className="flex min-h-0 flex-1 flex-col">
-          <div className="font-tech flex shrink-0 items-center gap-2 border-b border-[#554777]/15 bg-[#F6F8EC]/70 px-3.5 py-2 text-[10px] font-semibold tracking-[0.08em] text-[#6C6089] uppercase">
-            <TextAlignStart className="size-3.5 text-[#554777]" aria-hidden="true" />
+          <div className="font-tech flex shrink-0 items-center gap-2 border-b border-[var(--hud-rule-faint)] bg-[var(--hud-well-faint)] px-3.5 py-2 text-[10px] font-semibold tracking-[0.08em] text-[var(--hud-muted)] uppercase">
+            <TextAlignStart className="size-3.5 text-[var(--hud-accent)]" aria-hidden="true" />
             <span>Unsynced lyrics</span>
             <span aria-hidden="true">·</span>
             <span>No timestamps</span>
@@ -491,7 +497,7 @@ export const LyricsOverlay: FC<LyricsOverlayProps> = ({
               {doc.plainLines.map((text, index) => (
                 <p
                   key={`plain-${index}`}
-                  className="whitespace-pre-wrap break-words text-[14px] leading-7 text-[#2C2342]/90"
+                  className="whitespace-pre-wrap break-words text-[14px] leading-7 text-[var(--hud-ink-soft)]"
                 >
                   {text}
                 </p>
@@ -501,37 +507,37 @@ export const LyricsOverlay: FC<LyricsOverlayProps> = ({
         </div>
       ) : (
         <div className="p-3.5">
-          <div className="relative flex flex-col items-center justify-center gap-3 border border-dashed border-[#554777]/40 bg-[#F6F8EC]/85 px-5 py-7 text-center">
-            <span aria-hidden="true" className="absolute -left-px -top-px h-2 w-2 border-l-2 border-t-2 border-[#554777]" />
-            <span aria-hidden="true" className="absolute -right-px -top-px h-2 w-2 border-r-2 border-t-2 border-[#554777]" />
-            <span aria-hidden="true" className="absolute -bottom-px -left-px h-2 w-2 border-b-2 border-l-2 border-[#554777]" />
-            <span aria-hidden="true" className="absolute -bottom-px -right-px h-2 w-2 border-b-2 border-r-2 border-[#554777]" />
+          <div className="relative flex flex-col items-center justify-center gap-3 border border-dashed border-[var(--hud-rule-bold)] bg-[var(--hud-well-glass)] px-5 py-7 text-center">
+            <span aria-hidden="true" className="absolute -left-px -top-px h-2 w-2 border-l-2 border-t-2 border-[var(--hud-accent)]" />
+            <span aria-hidden="true" className="absolute -right-px -top-px h-2 w-2 border-r-2 border-t-2 border-[var(--hud-accent)]" />
+            <span aria-hidden="true" className="absolute -bottom-px -left-px h-2 w-2 border-b-2 border-l-2 border-[var(--hud-accent)]" />
+            <span aria-hidden="true" className="absolute -bottom-px -right-px h-2 w-2 border-b-2 border-r-2 border-[var(--hud-accent)]" />
 
             <span
               aria-hidden="true"
-              className="grid size-11 place-items-center rounded-[2px] border border-[#554777]/35 bg-[#F0F9C3] text-[#554777]"
+              className="grid size-11 place-items-center rounded-[2px] border border-[var(--hud-rule-strong)] bg-[var(--hud-active-bg)] text-[var(--hud-on-lime)]"
             >
               <CloudUpload className="size-5" />
             </span>
             <div className="space-y-1">
-              <p className="text-[13px] font-semibold text-[#2C2342]">
+              <p className="text-[13px] font-semibold text-[var(--hud-ink)]">
                 No lyrics for this track yet
               </p>
-              <p className="mx-auto max-w-[15rem] text-[11px] leading-5 text-[#6C6089]">
-                Drop a <code className="font-tech font-semibold text-[#554777]">.lrc</code> file
+              <p className="mx-auto max-w-[15rem] text-[11px] leading-5 text-[var(--hud-muted)]">
+                Drop a <code className="font-tech font-semibold text-[var(--hud-accent)]">.lrc</code> file
                 here, or browse to synchronize line by line.
               </p>
             </div>
             <button
               type="button"
               onClick={openFilePicker}
-              className="font-tech inline-flex items-center gap-1.5 rounded-[2px] border border-[#554777] bg-[#554777] px-3 py-1.5 text-[10px] font-semibold tracking-[0.1em] text-[#F0F9C3] uppercase outline-none transition-colors hover:bg-[#433761] focus-visible:ring-2 focus-visible:ring-[#554777]"
+              className="font-tech inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--hud-brand-edge)] bg-[var(--hud-brand-fill)] px-3 py-1.5 text-[10px] font-semibold tracking-[0.1em] text-[var(--hud-brand-on)] uppercase outline-none transition-colors hover:bg-[var(--hud-brand-fill-hover)] focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)]"
             >
               <FolderOpen className="size-3.5" aria-hidden="true" />
               Browse .lrc file
             </button>
-            <p className="font-tech flex items-center gap-1.5 text-[10px] text-[#6C6089]">
-              <FileText className="size-3 text-[#554777]" aria-hidden="true" />
+            <p className="font-tech flex items-center gap-1.5 text-[10px] text-[var(--hud-muted)]">
+              <FileText className="size-3 text-[var(--hud-accent)]" aria-hidden="true" />
               PLAIN .TXT SUPPORTED
             </p>
           </div>
