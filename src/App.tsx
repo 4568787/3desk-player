@@ -10,11 +10,13 @@ import {
 import {
   Disc3,
   DoorOpen,
+  LibraryBig,
   Magnet,
   Sparkles,
   Sun,
   Upload,
 } from 'lucide-react';
+import { MusicArchivePage } from './library';
 import { getActiveLyricLine, LyricsOverlay, parseLrcDocument } from './lyrics';
 import {
   formatTechnicalBadge,
@@ -82,6 +84,9 @@ function TunicateWorkspace() {
   const [lyricsOpen, setLyricsOpen] = useState(() =>
     typeof window === 'undefined' ? true : window.innerWidth >= 1024,
   );
+  const [archiveOpen, setArchiveOpen] = useState(
+    () => typeof window !== 'undefined' && window.location.hash === '#/archive',
+  );
   const [stageDragOver, setStageDragOver] = useState(false);
 
   // 3D Stage interactive configuration (defaults to DUO Studio White showcasing both CD Player + Acrylic Case!)
@@ -98,6 +103,16 @@ function TunicateWorkspace() {
 
   const dragDepthRef = useRef(0);
   const quickImportRef = useRef<HTMLInputElement | null>(null);
+
+  const openArchive = useCallback(() => {
+    window.history.replaceState(null, '', '#/archive');
+    setArchiveOpen(true);
+  }, []);
+
+  const closeArchive = useCallback(() => {
+    window.history.replaceState(null, '', '#/');
+    setArchiveOpen(false);
+  }, []);
 
   const parsedLrc = useMemo(
     () => parseLrcDocument(currentTrack?.lrcRaw ?? ''),
@@ -267,6 +282,10 @@ function TunicateWorkspace() {
   const frameTagClass =
     'bg-[var(--hud-frame-tag-bg)] text-[var(--hud-frame-tag-ink)] backdrop-blur-xs';
   const rulerGradient = 'var(--hud-ruler)';
+
+  if (archiveOpen) {
+    return <MusicArchivePage onExit={closeArchive} />;
+  }
 
   return (
     <div
@@ -516,6 +535,15 @@ function TunicateWorkspace() {
         </div>
 
         <div className="pointer-events-auto flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={openArchive}
+            className="hud-panel-button font-tech inline-flex items-center gap-1.5 rounded-[2px] px-3 py-1.5 text-[11px] font-semibold tracking-[0.06em] text-[var(--hud-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)]"
+          >
+            <LibraryBig className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>我的音乐</span>
+          </button>
+
           <button
             type="button"
             disabled={isImporting}
