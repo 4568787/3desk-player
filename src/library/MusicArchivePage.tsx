@@ -49,13 +49,13 @@ import {
 import './musicArchive.css';
 
 type ArchiveTab = 'favorites' | 'recent' | 'playlists' | 'settings';
-type MoodFilter = '全部' | ArchiveMood;
+type MoodFilter = 'All' | ArchiveMood;
 
 const NAV_ITEMS = [
-  { id: 'favorites', index: '01', label: '收藏', en: 'FAVORITES', icon: Heart },
-  { id: 'recent', index: '02', label: '最近播放', en: 'RECENTLY PLAYED', icon: Clock3 },
-  { id: 'playlists', index: '03', label: '自建歌单', en: 'PLAYLISTS', icon: ListMusic },
-  { id: 'settings', index: '04', label: '设置', en: 'SETTINGS', icon: Settings },
+  { id: 'favorites', index: '01', label: 'Favorites', en: 'FAVORITES', icon: Heart },
+  { id: 'recent', index: '02', label: 'Recently Played', en: 'RECENTLY PLAYED', icon: Clock3 },
+  { id: 'playlists', index: '03', label: 'Playlists', en: 'PLAYLISTS', icon: ListMusic },
+  { id: 'settings', index: '04', label: 'Settings', en: 'SETTINGS', icon: Settings },
 ] as const satisfies ReadonlyArray<{
   id: ArchiveTab;
   index: string;
@@ -71,33 +71,33 @@ const SECTION_COPY: Record<
   favorites: {
     index: '01',
     eyebrow: 'COLLECTION',
-    title: '收藏',
+    title: 'Favorites',
     english: 'Favorites',
-    lead: '把舍不得跳过的，收入这间私人档案室。',
-    countLabel: '张唱片已入藏',
+    lead: 'A quiet shelf for the songs you keep coming back to.',
+    countLabel: 'records saved',
   },
   recent: {
     index: '02',
     eyebrow: 'LISTENING LOG',
-    title: '最近播放',
-    english: 'Recently played',
-    lead: '唱片转过以后，时间的针脚留在这里。',
-    countLabel: '条收听记录',
+    title: 'Recently Played',
+    english: 'Listening log',
+    lead: 'Every record leaves a trace in time.',
+    countLabel: 'plays logged',
   },
   playlists: {
     index: '03',
     eyebrow: 'PLAYLISTS',
-    title: '自建歌单',
-    english: 'Your playlists',
-    lead: '按自己的方式，把唱片装进不同的封套。',
-    countLabel: '本私人歌单',
+    title: 'Playlists',
+    english: 'Private editions',
+    lead: 'Put your records into sleeves of your own.',
+    countLabel: 'personal playlists',
   },
   settings: {
     index: '04',
     eyebrow: 'PREFERENCES',
-    title: '设置',
+    title: 'Settings',
     english: 'Preferences',
-    lead: '把听音乐的方式，调成自己的习惯。',
+    lead: 'Tune the way you listen into your own habits.',
   },
 };
 
@@ -111,9 +111,9 @@ const LISTENING_TRACE = [
 const PLAYBACK_RATES = [0.75, 1, 1.25, 1.5];
 
 const REPEAT_LABELS = {
-  off: '不循环',
-  all: '列表循环',
-  one: '单曲循环',
+  off: 'Off',
+  all: 'Repeat all',
+  one: 'Repeat one',
 } as const;
 
 function pad2(value: number): string {
@@ -132,8 +132,8 @@ function matchesQuery(track: ArchiveTrack | undefined, query: string): boolean {
 
 function localizeOutputLabel(label: string): string {
   const lower = label.toLowerCase();
-  if (lower.includes('silent')) return '静音监听';
-  if (lower.includes('system default')) return '系统默认输出';
+  if (lower.includes('silent')) return 'Silent monitor';
+  if (lower.includes('system default')) return 'System default output';
   return label;
 }
 
@@ -154,7 +154,7 @@ function ArchiveMasthead({
           <span>{meta.eyebrow}</span>
         </div>
         <div className="archive-title-row">
-          <h1 className="archive-title">个人</h1>
+          <h1 className="archive-title">Personal</h1>
           <div className="archive-view-pill">
             <strong>{meta.title}</strong>
             <span>{meta.english}</span>
@@ -231,7 +231,7 @@ function ArchiveTrackRow({
       role="button"
       tabIndex={0}
       aria-pressed={selected}
-      aria-label={`选择 ${track.title}，${track.artist}`}
+      aria-label={`Select ${track.title} by ${track.artist}`}
       onClick={onSelect}
       onKeyDown={handleRowKeyDown}
     >
@@ -251,7 +251,7 @@ function ArchiveTrackRow({
         <button
           type="button"
           className={`archive-icon-button archive-icon-button--heart${favorite ? ' is-active' : ''}`}
-          aria-label={favorite ? `取消收藏 ${track.title}` : `收藏 ${track.title}`}
+          aria-label={favorite ? `Remove ${track.title} from favorites` : `Add ${track.title} to favorites`}
           aria-pressed={favorite}
           onClick={(event) => {
             event.stopPropagation();
@@ -263,7 +263,7 @@ function ArchiveTrackRow({
         <button
           type="button"
           className="archive-icon-button archive-icon-button--play"
-          aria-label={`播放 ${track.title}`}
+          aria-label={`Play ${track.title}`}
           onClick={(event) => {
             event.stopPropagation();
             onPlay();
@@ -358,7 +358,7 @@ function ArchiveDock() {
   };
 
   return (
-    <footer className="archive-dock" aria-label="当前播放">
+    <footer className="archive-dock" aria-label="Now playing">
       <div className="archive-dock__track">
         <div className="archive-dock__cover">
           {currentTrack?.metadata.coverUrl ? (
@@ -381,7 +381,7 @@ function ArchiveDock() {
           <button
             type="button"
             className="archive-icon-button archive-dock__skip"
-            aria-label="上一首"
+            aria-label="Previous track"
             disabled={!hasTrack || tracks.length < 2}
             onClick={prevTrack}
           >
@@ -390,7 +390,7 @@ function ArchiveDock() {
           <button
             type="button"
             className="archive-dock__primary"
-            aria-label={!hasTrack ? '播放示例曲目' : isPlaying ? '暂停' : '播放'}
+            aria-label={!hasTrack ? 'Play demo track' : isPlaying ? 'Pause' : 'Play'}
             onClick={handlePrimary}
             disabled={busy}
           >
@@ -399,7 +399,7 @@ function ArchiveDock() {
           <button
             type="button"
             className="archive-icon-button archive-dock__skip"
-            aria-label="下一首"
+            aria-label="Next track"
             disabled={!hasTrack || tracks.length < 2}
             onClick={nextTrack}
           >
@@ -419,9 +419,9 @@ function ArchiveDock() {
         <button
           type="button"
           className={`archive-dock__toggle${shuffle ? ' is-active' : ''}`}
-          aria-label="随机播放"
+          aria-label="Shuffle"
           aria-pressed={shuffle}
-          title={shuffle ? '随机播放：开' : '随机播放：关'}
+          title={shuffle ? 'Shuffle: on' : 'Shuffle: off'}
           onClick={toggleShuffle}
         >
           <Shuffle size={15} aria-hidden="true" />
@@ -430,8 +430,8 @@ function ArchiveDock() {
         <button
           type="button"
           className={`archive-dock__toggle${repeatMode !== 'off' ? ' is-active' : ''}`}
-          aria-label={`循环模式：${repeatLabel}`}
-          title={`循环模式：${repeatLabel}`}
+          aria-label={`Repeat mode: ${repeatLabel}`}
+          title={`Repeat mode: ${repeatLabel}`}
           onClick={cycleRepeatMode}
         >
           <RotateCcw size={15} aria-hidden="true" />
@@ -442,7 +442,13 @@ function ArchiveDock() {
   );
 }
 
-export function MusicArchivePage({ onExit }: { onExit: () => void }) {
+export function MusicArchivePage({
+  onExit,
+  onOpenLab,
+}: {
+  onExit: () => void;
+  onOpenLab?: () => void;
+}) {
   const {
     volume,
     setVolume,
@@ -461,7 +467,7 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
   const [favoriteIds, setFavoriteIds] = useState<string[]>([...FAVORITE_TRACK_IDS]);
   const [selectedTrackId, setSelectedTrackId] = useState(FAVORITE_TRACK_IDS[0] ?? 't01');
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(null);
-  const [moodFilter, setMoodFilter] = useState<MoodFilter>('全部');
+  const [moodFilter, setMoodFilter] = useState<MoodFilter>('All');
   const [query, setQuery] = useState('');
   const [reduceMotion, setReduceMotion] = useState(false);
   const [interfaceSounds, setInterfaceSounds] = useState(true);
@@ -512,7 +518,7 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
         setTab(shortcutItem.id);
         setSelectedPlaylistId(null);
         setQuery('');
-        setMoodFilter('全部');
+        setMoodFilter('All');
       }
     };
 
@@ -524,7 +530,7 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
     setTab(nextTab);
     setSelectedPlaylistId(null);
     setQuery('');
-    setMoodFilter('全部');
+    setMoodFilter('All');
   };
 
   const toggleFavorite = (trackId: string) => {
@@ -539,7 +545,7 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
 
   const visibleFavorites = useMemo(() => {
     return ARCHIVE_TRACKS.filter((track) => favoriteIds.includes(track.id))
-      .filter((track) => moodFilter === '全部' || track.mood === moodFilter)
+      .filter((track) => moodFilter === 'All' || track.mood === moodFilter)
       .filter((track) => matchesQuery(track, query));
   }, [favoriteIds, moodFilter, query]);
 
@@ -566,7 +572,7 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
   const featuredTrack =
     visibleFavorites.find((track) => track.id === selectedTrackId) ?? visibleFavorites[0] ?? null;
   const placeholder =
-    tab === 'settings' ? '搜索设置项…' : '搜索歌曲、歌手或情绪…';
+    tab === 'settings' ? 'Search settings…' : 'Search songs, artists, moods…';
 
   const favCount = favoriteIds.length;
   const detailPlaylist = selectedPlaylist;
@@ -575,15 +581,15 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
   return (
     <div className="archive-root" data-reduce-motion={reduceMotion ? 'true' : 'false'}>
       <header className="archive-topbar">
-        <div className="archive-brand-lockup" aria-label="TUNICATE 个人">
+        <div className="archive-brand-lockup" aria-label="TUNICATE Personal">
           <span className="archive-brand-mark" aria-hidden="true">
             <Disc3 size={17} strokeWidth={1.8} />
           </span>
           <span className="archive-brand-name">TUNICATE</span>
-          <span className="archive-brand-chip">个人</span>
+          <span className="archive-brand-chip">Personal</span>
         </div>
 
-        <nav className="archive-tabs" aria-label="个人页面分区">
+        <nav className="archive-tabs" aria-label="Personal sections">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
@@ -619,14 +625,25 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={placeholder}
-            aria-label="搜索当前页面"
+            aria-label="Search current view"
           />
           <kbd>Ctrl K</kbd>
         </label>
 
+        {onOpenLab ? (
+          <button
+            type="button"
+            className="archive-exit-button archive-exit-button--lab"
+            onClick={onOpenLab}
+          >
+            <Sparkles size={14} aria-hidden="true" />
+            <span>Concept Lab</span>
+          </button>
+        ) : null}
+
         <button type="button" className="archive-exit-button" onClick={onExit}>
           <ArrowLeft size={14} aria-hidden="true" />
-          <span>返回唱片机</span>
+          <span>Back to Deck</span>
         </button>
       </header>
 
@@ -641,7 +658,7 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                   onClick={() => setSelectedPlaylistId(null)}
                 >
                   <ArrowLeft size={14} aria-hidden="true" />
-                  返回自建歌单
+                  Back to Playlists
                 </button>
                 <span className="archive-detail-serial">
                   PLAYLIST FILE / {pad2(ARCHIVE_PLAYLISTS.findIndex((item) => item.id === detailPlaylist.id) + 1)}
@@ -661,24 +678,24 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                   <h1 className="archive-title archive-title--detail">{detailPlaylist.title}</h1>
                   <p className="archive-lead archive-lead--detail">{detailPlaylist.description}</p>
                   <div className="archive-detail-meta">
-                    <span><strong>{pad2(detailPlaylist.trackIds.length)}</strong> 首曲目</span>
-                    <span><strong>{Math.round(playlistDuration(detailPlaylist) / 60)}</strong> 分钟</span>
+                    <span><strong>{pad2(detailPlaylist.trackIds.length)}</strong> tracks</span>
+                    <span><strong>{Math.round(playlistDuration(detailPlaylist) / 60)}</strong> min</span>
                     <span>{detailPlaylist.updatedLabel}</span>
                   </div>
                   <div className="archive-detail-actions">
-                    <ArchiveButton variant="solid" onClick={() => notify('播放功能将在基础功能阶段接入。')}>
+                    <ArchiveButton variant="solid" onClick={() => notify('Playback will be wired up in the basic-function phase.')}>
                       <Play size={15} fill="currentColor" aria-hidden="true" />
-                      播放全部
+                      Play all
                     </ArchiveButton>
-                    <ArchiveButton variant="outline" onClick={() => notify('随机播放将在基础功能阶段接入。')}>
+                    <ArchiveButton variant="outline" onClick={() => notify('Shuffle will be wired up in the basic-function phase.')}>
                       <Shuffle size={15} aria-hidden="true" />
-                      随机播放
+                      Shuffle
                     </ArchiveButton>
                     <button
                       type="button"
                       className="archive-icon-button archive-icon-button--boxed"
-                      aria-label="更多歌单操作"
-                      onClick={() => notify('重命名、删除与复制将在基础功能阶段接入。')}
+                      aria-label="More playlist actions"
+                      onClick={() => notify('Rename, delete and duplicate will be wired up in the basic-function phase.')}
                     >
                       <MoreHorizontal size={18} aria-hidden="true" />
                     </button>
@@ -689,16 +706,16 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
               <div className="archive-list-title">
                 <div>
                   <span className="archive-kicker archive-kicker--small">TRACK LIST</span>
-                  <h2>封套里的唱片</h2>
+                  <h2>Records in this sleeve</h2>
                 </div>
-                <span className="archive-list-title__meta">按封套顺序排列</span>
+                <span className="archive-list-title__meta">In sleeve order</span>
               </div>
               <div className="archive-list-head archive-list-head--favorites" aria-hidden="true">
                 <span>NO.</span>
                 <span />
-                <span>曲目 / 歌手</span>
-                <span>情绪</span>
-                <span>时长</span>
+                <span>Track / Artist</span>
+                <span>Mood</span>
+                <span>Duration</span>
                 <span />
               </div>
               {visibleDetailTracks.length > 0 ? (
@@ -712,14 +729,14 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                       selected={featuredTrack?.id === track.id}
                       onSelect={() => setSelectedTrackId(track.id)}
                       onToggleFavorite={() => toggleFavorite(track.id)}
-                      onPlay={() => notify('播放功能将在基础功能阶段接入。')}
+                      onPlay={() => notify('Playback will be wired up in the basic-function phase.')}
                     />
                   ))}
                 </div>
               ) : (
                 <div className="archive-empty archive-empty--inline">
                   <span className="archive-empty__mark" aria-hidden="true">∅</span>
-                  <p>{query ? '这张封套里没有匹配的曲目。' : '封套还是空的，等一张唱片。'}</p>
+                  <p>{query ? 'No tracks match in this sleeve.' : 'This sleeve is empty. Waiting for a record.'}</p>
                 </div>
               )}
             </>
@@ -742,7 +759,7 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                 <>
                   <div className="archive-moodbar">
                     <span className="archive-moodbar__label">MOOD INDEX</span>
-                    <div className="archive-moodbar__chips" role="group" aria-label="按情绪筛选收藏">
+                    <div className="archive-moodbar__chips" role="group" aria-label="Filter favorites by mood">
                       {MOOD_FILTERS.map((mood) => (
                         <button
                           key={mood}
@@ -755,17 +772,17 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                         </button>
                       ))}
                     </div>
-                    <span className="archive-moodbar__hint">{query ? '搜索结果' : '按情绪翻阅档案'}</span>
+                    <span className="archive-moodbar__hint">{query ? 'Search results' : 'Browse by mood'}</span>
                   </div>
 
                   <div className="archive-favorites-layout">
-                    <section className="archive-favorites-list" aria-label="收藏曲目列表">
+                    <section className="archive-favorites-list" aria-label="Favorite tracks">
                       <div className="archive-list-head archive-list-head--favorites" aria-hidden="true">
                         <span>NO.</span>
                         <span />
-                        <span>曲目 / 歌手</span>
-                        <span>情绪</span>
-                        <span>时长</span>
+                        <span>Track / Artist</span>
+                        <span>Mood</span>
+                        <span>Duration</span>
                         <span />
                       </div>
                       {visibleFavorites.length > 0 ? (
@@ -781,7 +798,7 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                               onToggleFavorite={() => toggleFavorite(track.id)}
                               onPlay={() => {
                                 setSelectedTrackId(track.id);
-                                notify('播放功能将在基础功能阶段接入。');
+                                notify('Playback will be wired up in the basic-function phase.');
                               }}
                             />
                           ))}
@@ -789,17 +806,17 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                       ) : (
                         <div className="archive-empty">
                           <Heart size={24} strokeWidth={1.4} aria-hidden="true" />
-                          <strong>这页档案暂时空着</strong>
-                          <p>{query || moodFilter !== '全部' ? '换个情绪或关键词再翻翻。' : '点一首喜欢的歌，把它收入收藏。'}</p>
+                          <strong>This page is waiting for its first record</strong>
+                          <p>{query || moodFilter !== 'All' ? 'Try another mood or keyword.' : 'Pick a song you love and keep it here.'}</p>
                         </div>
                       )}
                       {visibleFavorites.length > 0 ? (
                         <div className="archive-list-foot">
                           <span className="archive-list-foot__line" aria-hidden="true" />
                           <span>
-                            {query || moodFilter !== '全部'
-                              ? `找到 ${visibleFavorites.length} 张唱片`
-                              : '每一张唱片，都有一个被留下的理由。'}
+                            {query || moodFilter !== 'All'
+                              ? `${visibleFavorites.length} records found`
+                              : 'Every record here has a reason it stayed.'}
                           </span>
                           <span className="archive-list-foot__page">FOLIO 01 / 01</span>
                         </div>
@@ -807,7 +824,7 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                     </section>
 
                     {featuredTrack ? (
-                      <aside className="archive-feature" aria-label="当前选中的收藏">
+                      <aside className="archive-feature" aria-label="Selected favorite">
                         <div className="archive-feature__object">
                           <div className="archive-vinyl" aria-hidden="true">
                             <span className="archive-vinyl__label" />
@@ -824,7 +841,7 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                         </div>
                         <div className="archive-feature__meta">
                           <div className="archive-feature__topline">
-                            <span className="archive-label">IN FOCUS / 本期选听</span>
+                            <span className="archive-label">IN FOCUS / NOW SELECTED</span>
                             <span className="archive-feature__mood">{featuredTrack.mood}</span>
                           </div>
                           <h2>{featuredTrack.title}</h2>
@@ -835,23 +852,23 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                           <div className="archive-feature__actions">
                             <ArchiveButton
                               variant="solid"
-                              onClick={() => notify('播放功能将在基础功能阶段接入。')}
+                              onClick={() => notify('Playback will be wired up in the basic-function phase.')}
                             >
                               <Play size={15} fill="currentColor" aria-hidden="true" />
-                              播放这张唱片
+                              Play this record
                             </ArchiveButton>
                             <ArchiveButton
                               variant="ghost"
-                              onClick={() => notify('“把它加入歌单”将在基础功能阶段接入。')}
+                              onClick={() => notify('"Add to playlist" will be wired up in the basic-function phase.')}
                             >
                               <Plus size={15} aria-hidden="true" />
-                              入歌单
+                              Add to playlist
                             </ArchiveButton>
                           </div>
                           <div className="archive-feature__footer">
                             <span><Disc3 size={13} aria-hidden="true" /> 33⅓ RPM</span>
                             <span><Clock3 size={13} aria-hidden="true" /> {formatArchiveDuration(featuredTrack.duration)}</span>
-                            <span><Check size={13} aria-hidden="true" /> {favoriteSaved ? '刚刚收入档案' : '已收入档案'}</span>
+                            <span><Check size={13} aria-hidden="true" /> {favoriteSaved ? 'Just saved' : 'In collection'}</span>
                           </div>
                         </div>
                       </aside>
@@ -861,8 +878,8 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                           <div className="archive-vinyl" />
                           <div className="archive-feature__cover archive-feature__cover--ghost" />
                         </div>
-                        <span className="archive-label">SIDE B / 待续</span>
-                        <h2>下一张唱片<br />正在路上。</h2>
+                        <span className="archive-label">SIDE B / TO BE CONTINUED</span>
+                        <h2>The next record<br />is on its way.</h2>
                       </aside>
                     )}
                   </div>
@@ -873,12 +890,12 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                 <>
                   <div className="archive-recent-overview">
                     <div className="archive-recent-card archive-recent-card--minutes">
-                      <span className="archive-label">今日收听 / TODAY</span>
+                      <span className="archive-label">TODAY / LISTENING</span>
                       <div className="archive-minutes">
                         <strong>38</strong>
                         <span>MIN</span>
                       </div>
-                      <span className="archive-recent-card__delta">比昨天多听了 12 分钟</span>
+                      <span className="archive-recent-card__delta">12 more minutes than yesterday</span>
                     </div>
 
                     <div className="archive-recent-card archive-recent-card--trace">
@@ -886,14 +903,14 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                         <span className="archive-label">24H LISTENING TRACE</span>
                         <span className="archive-recent-card__small">06:00 — 24:00</span>
                       </div>
-                      <div className="archive-trace" role="img" aria-label="今天的收听时间分布示意">
+                      <div className="archive-trace" role="img" aria-label="Today's listening trace">
                         <div className="archive-trace__rule" aria-hidden="true" />
                         {LISTENING_TRACE.map((point, index) => (
                           <span
                             key={point.label}
                             className={`archive-trace__point archive-trace__point--${(index % 3) + 1}`}
                             style={{ left: `${point.position}%` }}
-                            title={`${point.label} 播放`}
+                            title={`Played at ${point.label}`}
                           >
                             <span>{point.label}</span>
                           </span>
@@ -908,12 +925,12 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                     </div>
 
                     <div className="archive-recent-card archive-recent-card--top">
-                      <span className="archive-label">最常听 / MOST PLAYED</span>
+                      <span className="archive-label">MOST PLAYED / THIS WEEK</span>
                       <div className="archive-recent-top-track">
                         <ArchiveCover kind="coast" size="small" />
                         <div>
-                          <strong>晚风来信</strong>
-                          <span>林屿 · 本周 14 次</span>
+                          <strong>Evening Letter</strong>
+                          <span>Lin Yu · 14 plays this week</span>
                         </div>
                       </div>
                     </div>
@@ -922,38 +939,38 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                   <div className="archive-list-title">
                     <div>
                       <span className="archive-kicker archive-kicker--small">PLAYBACK LOG</span>
-                      <h2>收听记录</h2>
+                      <h2>Listening log</h2>
                     </div>
                     <button
                       type="button"
                       className="archive-text-button"
-                      onClick={() => notify('清空记录将在基础功能阶段接入。')}
+                      onClick={() => notify('Clearing history will be wired up in the basic-function phase.')}
                     >
-                      清空最近播放
+                      Clear recent history
                     </button>
                   </div>
 
                   {visibleRecent.length > 0 ? (
                     <>
                       <div className="archive-list-head archive-list-head--recent" aria-hidden="true">
-                        <span>时间</span>
+                        <span>Time</span>
                         <span />
-                        <span>曲目 / 歌手</span>
-                        <span>情绪</span>
-                        <span>播放</span>
-                        <span>上次听到</span>
+                        <span>Track / Artist</span>
+                        <span>Mood</span>
+                        <span>Plays</span>
+                        <span>Last heard</span>
                       </div>
                       <div className="archive-recent-list">
-                        {(['今天', '昨天', '本周'] as const).map((group) => {
+                        {(['Today', 'Yesterday', 'This Week'] as const).map((group) => {
                           const groupPlays = visibleRecent.filter((play) => play.group === group);
                           if (groupPlays.length === 0) return null;
                           return (
-                            <section key={group} className="archive-recent-group" aria-label={`${group}的收听记录`}>
+                            <section key={group} className="archive-recent-group" aria-label={`${group} listening history`}>
                               <div className="archive-recent-group__head">
                                 <span className="archive-recent-group__label">{group}</span>
                                 <span className="archive-recent-group__line" aria-hidden="true" />
                                 <span className="archive-recent-group__date">
-                                  {group === '今天' ? '01 / 01' : group === '昨天' ? '12 / 31' : 'THIS WEEK'}
+                                  {group === 'Today' ? '01 / 01' : group === 'Yesterday' ? '12 / 31' : 'THIS WEEK'}
                                 </span>
                               </div>
                               {groupPlays.map((play) => {
@@ -965,12 +982,12 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                                     className="archive-recent-row"
                                     role="button"
                                     tabIndex={0}
-                                    onClick={() => notify('继续播放将在基础功能阶段接入。')}
+                                    onClick={() => notify('Resume playback will be wired up in the basic-function phase.')}
                                     onKeyDown={(event) => {
                                       if (event.target !== event.currentTarget) return;
                                       if (event.key === 'Enter' || event.key === ' ') {
                                         event.preventDefault();
-                                        notify('继续播放将在基础功能阶段接入。');
+                                        notify('Resume playback will be wired up in the basic-function phase.');
                                       }
                                     }}
                                   >
@@ -1001,8 +1018,8 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                   ) : (
                     <div className="archive-empty archive-empty--inline">
                       <Clock3 size={24} strokeWidth={1.4} aria-hidden="true" />
-                      <strong>没有找到这段收听记录</strong>
-                      <p>换一个歌名或歌手再搜搜看。</p>
+                      <strong>No listening records found</strong>
+                      <p>Try another song or artist.</p>
                     </div>
                   )}
                 </>
@@ -1013,15 +1030,15 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                   <div className="archive-section-topline">
                     <p>
                       <span className="archive-kicker--small">PRIVATE EDITIONS</span>
-                      把你的唱片，按此刻的心情重新编目。
+                      Re-catalogue your records for the mood of the moment.
                     </p>
                     <button
                       type="button"
                       className="archive-button archive-button--outline archive-button--small"
-                      onClick={() => notify('新建歌单将在基础功能阶段接入。')}
+                      onClick={() => notify('Creating playlists will be wired up in the basic-function phase.')}
                     >
                       <Plus size={15} aria-hidden="true" />
-                      新建歌单
+                      New playlist
                     </button>
                   </div>
                   {visiblePlaylists.length > 0 ? (
@@ -1037,7 +1054,7 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                             key={playlist.id}
                             type="button"
                             className="archive-playlist-card"
-                            aria-label={`打开歌单 ${playlist.title}`}
+                            aria-label={`Open playlist ${playlist.title}`}
                             onClick={() => setSelectedPlaylistId(playlist.id)}
                           >
                             <div className="archive-playlist-card__frame">
@@ -1054,8 +1071,8 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                               </div>
                               <p>{playlist.description}</p>
                               <div className="archive-playlist-card__meta">
-                                <span>{playlist.trackIds.length} 首</span>
-                                <span>{Math.round(playlistDuration(playlist) / 60)} 分钟</span>
+                                <span>{playlist.trackIds.length} tracks</span>
+                                <span>{Math.round(playlistDuration(playlist) / 60)} min</span>
                                 <span>{playlist.updatedLabel}</span>
                               </div>
                               <span className="archive-playlist-card__tracks">{coverTitle}</span>
@@ -1066,21 +1083,21 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                       <button
                         type="button"
                         className="archive-new-playlist"
-                        aria-label="新建歌单"
-                        onClick={() => notify('新建歌单将在基础功能阶段接入。')}
+                        aria-label="New playlist"
+                        onClick={() => notify('Creating playlists will be wired up in the basic-function phase.')}
                       >
                         <span className="archive-new-playlist__mark">
                           <Plus size={25} strokeWidth={1.4} aria-hidden="true" />
                         </span>
-                        <strong>新建一张空白封套</strong>
+                        <strong>Start a new blank sleeve</strong>
                         <span>NEW PLAYLIST / START FRESH</span>
                       </button>
                     </div>
                   ) : (
                     <div className="archive-empty archive-empty--inline">
                       <FolderHeart size={24} strokeWidth={1.4} aria-hidden="true" />
-                      <strong>没有找到匹配的自建歌单</strong>
-                      <p>换个关键词，或建一张新的空白封套。</p>
+                      <strong>No playlists found</strong>
+                      <p>Try another keyword, or start a new blank sleeve.</p>
                     </div>
                   )}
                 </>
@@ -1092,15 +1109,15 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                     <section className="archive-settings-card archive-settings-card--wide">
                       <div className="archive-settings-card__head">
                         <span className="archive-kicker archive-kicker--small">01 / SOUND & OUTPUT</span>
-                        <h2>声音与输出</h2>
+                        <h2>Sound & Output</h2>
                       </div>
 
                       <div className="archive-setting-row archive-setting-row--devices">
                         <div className="archive-setting-copy">
-                          <strong>主输出设备</strong>
-                          <span>选择音乐从哪一个出口播放。</span>
+                          <strong>Primary output</strong>
+                          <span>Choose where your music leaves the deck.</span>
                         </div>
-                        <div className="archive-device-list" role="group" aria-label="主输出设备">
+                        <div className="archive-device-list" role="group" aria-label="Primary output">
                           {outputDevices.map((device) => {
                             const active = device.deviceId === activeOutputSinkId;
                             return (
@@ -1121,8 +1138,8 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
 
                       <div className="archive-setting-row">
                         <div className="archive-setting-copy">
-                          <strong>默认音量</strong>
-                          <span>每一张唱片开始转动之前，先留好舒适的距离。</span>
+                          <strong>Default volume</strong>
+                          <span>Leave a comfortable distance before the next record starts.</span>
                         </div>
                         <div className="archive-slider-wrap">
                           <input
@@ -1132,7 +1149,7 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                             step="1"
                             value={Math.round(volume * 100)}
                             onChange={(event) => setVolume(Number(event.target.value) / 100)}
-                            aria-label="默认音量"
+                            aria-label="Default volume"
                             className="archive-range"
                             style={{ '--range-progress': `${Math.round(volume * 100)}%` } as CSSProperties}
                           />
@@ -1142,10 +1159,10 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
 
                       <div className="archive-setting-row">
                         <div className="archive-setting-copy">
-                          <strong>播放速度</strong>
-                          <span>慢一点，或快一点，节拍都还是你的。</span>
+                          <strong>Playback speed</strong>
+                          <span>A little slower or faster — the beat is still yours.</span>
                         </div>
-                        <div className="archive-speed-list" role="group" aria-label="播放速度">
+                        <div className="archive-speed-list" role="group" aria-label="Playback speed">
                           {PLAYBACK_RATES.map((rate) => (
                             <button
                               key={rate}
@@ -1163,21 +1180,21 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                       <div className="archive-setting-row archive-setting-row--inline">
                         <div className="archive-setting-inline">
                           <div className="archive-setting-copy">
-                            <strong>随机播放</strong>
-                            <span>让下一张唱片由偶然来选。</span>
+                            <strong>Shuffle</strong>
+                            <span>Let chance pick the next record.</span>
                           </div>
-                          <ArchiveSwitch checked={shuffle} onChange={toggleShuffle} label="随机播放" />
+                          <ArchiveSwitch checked={shuffle} onChange={toggleShuffle} label="Shuffle" />
                         </div>
                         <div className="archive-setting-inline">
                           <div className="archive-setting-copy">
-                            <strong>循环模式</strong>
-                            <span>当前：{repeatLabel}</span>
+                            <strong>Repeat mode</strong>
+                            <span>Current: {repeatLabel}</span>
                           </div>
                           <button
                             type="button"
                             className="archive-cycle-button"
                             onClick={cycleRepeatMode}
-                            aria-label={`切换循环模式，当前为${repeatLabel}`}
+                            aria-label={`Change repeat mode. Current: ${repeatLabel}`}
                           >
                             <RotateCcw size={14} aria-hidden="true" />
                             {repeatLabel}
@@ -1189,48 +1206,48 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                     <section className="archive-settings-card">
                       <div className="archive-settings-card__head">
                         <span className="archive-kicker archive-kicker--small">02 / APPEARANCE & MOTION</span>
-                        <h2>界面与动效</h2>
+                        <h2>Appearance & Motion</h2>
                       </div>
                       <div className="archive-setting-inline">
                         <div className="archive-setting-copy">
-                          <strong>减少动态效果</strong>
-                          <span>减弱飞入、旋转与位移动画。</span>
+                          <strong>Reduce motion</strong>
+                          <span>Tone down fly-ins, spins and position shifts.</span>
                         </div>
-                        <ArchiveSwitch checked={reduceMotion} onChange={() => setReduceMotion((value) => !value)} label="减少动态效果" />
+                        <ArchiveSwitch checked={reduceMotion} onChange={() => setReduceMotion((value) => !value)} label="Reduce motion" />
                       </div>
                       <div className="archive-setting-inline">
                         <div className="archive-setting-copy">
-                          <strong>界面音效</strong>
-                          <span>收藏、切换与落针时的细小声响。</span>
+                          <strong>Interface sounds</strong>
+                          <span>A tiny sound when saving, switching or dropping the needle.</span>
                         </div>
-                        <ArchiveSwitch checked={interfaceSounds} onChange={() => setInterfaceSounds((value) => !value)} label="界面音效" />
+                        <ArchiveSwitch checked={interfaceSounds} onChange={() => setInterfaceSounds((value) => !value)} label="Interface sounds" />
                       </div>
                       <div className="archive-setting-note">
                         <Sparkles size={15} aria-hidden="true" />
-                        <p>界面是纸，唱片是墨。所有动效都为唱片转动让路。</p>
+                        <p>The interface is paper; the record is ink. Every motion makes room for the music.</p>
                       </div>
                     </section>
 
                     <section className="archive-settings-card">
                       <div className="archive-settings-card__head">
                         <span className="archive-kicker archive-kicker--small">03 / LOCAL DATA</span>
-                        <h2>本地档案</h2>
+                        <h2>Local Archive</h2>
                       </div>
                       <div className="archive-data-stats">
-                        <div><strong>{pad2(favCount)}</strong><span>收藏</span></div>
-                        <div><strong>{pad2(RECENT_PLAYS.length)}</strong><span>最近记录</span></div>
-                        <div><strong>{pad2(ARCHIVE_PLAYLISTS.length)}</strong><span>自建歌单</span></div>
+                        <div><strong>{pad2(favCount)}</strong><span>Favorites</span></div>
+                        <div><strong>{pad2(RECENT_PLAYS.length)}</strong><span>Recent plays</span></div>
+                        <div><strong>{pad2(ARCHIVE_PLAYLISTS.length)}</strong><span>Playlists</span></div>
                       </div>
                       <p className="archive-setting-paragraph">
-                        所有档案都保存在这台设备里。清空、导出与恢复功能将在基础功能阶段接入。
+                        Everything is stored on this device. Clear, export and restore actions will be wired up in the basic-function phase.
                       </p>
                       <div className="archive-settings-actions">
-                        <button type="button" className="archive-button archive-button--outline archive-button--small" onClick={() => notify('数据导出将在基础功能阶段接入。')}>
+                        <button type="button" className="archive-button archive-button--outline archive-button--small" onClick={() => notify('Data export will be wired up in the basic-function phase.')}>
                           <SlidersHorizontal size={14} aria-hidden="true" />
-                          管理数据
+                          Manage data
                         </button>
-                        <button type="button" className="archive-text-button" onClick={() => notify('恢复示例档案将在基础功能阶段接入。')}>
-                          恢复示例档案
+                        <button type="button" className="archive-text-button" onClick={() => notify('Restoring the sample archive will be wired up in the basic-function phase.')}>
+                          Restore sample archive
                         </button>
                       </div>
                     </section>
@@ -1238,13 +1255,13 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
                     <section className="archive-settings-card archive-settings-card--wide archive-settings-card--shortcuts">
                       <div className="archive-settings-card__head">
                         <span className="archive-kicker archive-kicker--small">04 / SHORTCUTS & ABOUT</span>
-                        <h2>快捷键与关于</h2>
+                        <h2>Shortcuts & About</h2>
                       </div>
                       <div className="archive-shortcut-list">
-                        <div><kbd>Space</kbd><span>播放 / 暂停</span></div>
-                        <div><kbd>Ctrl K</kbd><span>聚焦搜索</span></div>
-                        <div><kbd>1 — 4</kbd><span>切换音乐分区</span></div>
-                        <div><kbd>Esc</kbd><span>返回上一级 / 唱片机</span></div>
+                        <div><kbd>Space</kbd><span>Play / Pause</span></div>
+                        <div><kbd>Ctrl K</kbd><span>Focus search</span></div>
+                        <div><kbd>1 — 4</kbd><span>Switch sections</span></div>
+                        <div><kbd>Esc</kbd><span>Back one level / to deck</span></div>
                       </div>
                       <div className="archive-about-line">
                         <span>TUNICATE / 3DESK PLAYER</span>

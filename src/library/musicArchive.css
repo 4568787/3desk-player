@@ -3110,6 +3110,13 @@
   box-shadow: 2px 2px 0 rgba(85, 71, 119, 0.13);
 }
 
+.archive-topbar .archive-exit-button--lab {
+  color: var(--ar-plum);
+  background: rgba(240, 249, 195, 0.38);
+  border-style: dashed;
+  font-weight: 600;
+}
+
 /* Main field: more air, no left rail */
 .archive-main {
   flex: 1 1 auto;

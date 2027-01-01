@@ -16,7 +16,7 @@ import {
   Sun,
   Upload,
 } from 'lucide-react';
-import { MusicArchivePage } from './library';
+import { InteractionLabPage, MusicArchivePage } from './library';
 import { getActiveLyricLine, LyricsOverlay, parseLrcDocument } from './lyrics';
 import {
   formatTechnicalBadge,
@@ -87,6 +87,9 @@ function TunicateWorkspace() {
   const [archiveOpen, setArchiveOpen] = useState(
     () => typeof window !== 'undefined' && window.location.hash === '#/archive',
   );
+  const [labOpen, setLabOpen] = useState(
+    () => typeof window !== 'undefined' && window.location.hash === '#/lab',
+  );
   const [stageDragOver, setStageDragOver] = useState(false);
 
   // 3D Stage interactive configuration (defaults to DUO Studio White showcasing both CD Player + Acrylic Case!)
@@ -106,12 +109,26 @@ function TunicateWorkspace() {
 
   const openArchive = useCallback(() => {
     window.history.replaceState(null, '', '#/archive');
+    setLabOpen(false);
     setArchiveOpen(true);
   }, []);
 
   const closeArchive = useCallback(() => {
     window.history.replaceState(null, '', '#/');
+    setLabOpen(false);
     setArchiveOpen(false);
+  }, []);
+
+  const openLab = useCallback(() => {
+    window.history.replaceState(null, '', '#/lab');
+    setArchiveOpen(false);
+    setLabOpen(true);
+  }, []);
+
+  const closeLab = useCallback(() => {
+    window.history.replaceState(null, '', '#/archive');
+    setLabOpen(false);
+    setArchiveOpen(true);
   }, []);
 
   const parsedLrc = useMemo(
@@ -283,8 +300,12 @@ function TunicateWorkspace() {
     'bg-[var(--hud-frame-tag-bg)] text-[var(--hud-frame-tag-ink)] backdrop-blur-xs';
   const rulerGradient = 'var(--hud-ruler)';
 
+  if (labOpen) {
+    return <InteractionLabPage onBack={closeLab} />;
+  }
+
   if (archiveOpen) {
-    return <MusicArchivePage onExit={closeArchive} />;
+    return <MusicArchivePage onExit={closeArchive} onOpenLab={openLab} />;
   }
 
   return (
@@ -541,7 +562,7 @@ function TunicateWorkspace() {
             className="hud-panel-button font-tech inline-flex items-center gap-1.5 rounded-[2px] px-3 py-1.5 text-[11px] font-semibold tracking-[0.06em] text-[var(--hud-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)]"
           >
             <LibraryBig className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>个人</span>
+            <span>Personal</span>
           </button>
 
           <button

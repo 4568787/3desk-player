@@ -131,7 +131,7 @@ export function ArchiveCover({
         .join(' ')}
       data-kind={kind}
       role={labelled ? 'img' : undefined}
-      aria-label={labelled ? `${title} 唱片封套` : undefined}
+    aria-label={labelled ? `${title} album cover` : undefined}
       aria-hidden={labelled ? undefined : true}
     >
       <svg viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
