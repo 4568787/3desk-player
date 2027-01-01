@@ -150,12 +150,15 @@ function ArchiveMasthead({
     <header className="archive-masthead">
       <div className="archive-masthead__copy">
         <div className="archive-kicker">
-          <span className="archive-kicker__index">{meta.index}</span>
+          <span className="archive-kicker__index">PERSONAL</span>
           <span>{meta.eyebrow}</span>
         </div>
         <div className="archive-title-row">
-          <h1 className="archive-title">{meta.title}</h1>
-          <span className="archive-title__en">{meta.english}</span>
+          <h1 className="archive-title">个人</h1>
+          <div className="archive-view-pill">
+            <strong>{meta.title}</strong>
+            <span>{meta.english}</span>
+          </div>
           {typeof count === 'number' ? (
             <div className="archive-title-count" aria-label={`${count} ${meta.countLabel ?? ''}`}>
               <strong>{pad2(count)}</strong>
@@ -167,7 +170,7 @@ function ArchiveMasthead({
       </div>
       <div className="archive-seal" aria-hidden="true">
         <span className="archive-seal__top">TUNICATE</span>
-        <strong>ARCHIVE</strong>
+        <strong>PROFILE</strong>
         <span className="archive-seal__bottom">PRIVATE · 2027</span>
       </div>
     </header>
@@ -562,8 +565,6 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
 
   const featuredTrack =
     visibleFavorites.find((track) => track.id === selectedTrackId) ?? visibleFavorites[0] ?? null;
-  const activeNav = NAV_ITEMS.find((item) => item.id === tab) ?? NAV_ITEMS[0];
-  const crumbLabel = selectedPlaylist ? `自建歌单 / ${selectedPlaylist.title}` : activeNav.label;
   const placeholder =
     tab === 'settings' ? '搜索设置项…' : '搜索歌曲、歌手或情绪…';
 
@@ -573,19 +574,16 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
 
   return (
     <div className="archive-root" data-reduce-motion={reduceMotion ? 'true' : 'false'}>
-      <aside className="archive-rail">
-        <div className="archive-rail__brand">
-          <span className="archive-rail__mark" aria-hidden="true">
-            <Disc3 size={22} strokeWidth={1.5} />
+      <header className="archive-topbar">
+        <div className="archive-brand-lockup" aria-label="TUNICATE 个人">
+          <span className="archive-brand-mark" aria-hidden="true">
+            <Disc3 size={17} strokeWidth={1.8} />
           </span>
-          <div>
-            <span className="archive-rail__eyebrow">TUNICATE ARCHIVE</span>
-            <strong>私人唱片档案馆</strong>
-          </div>
+          <span className="archive-brand-name">TUNICATE</span>
+          <span className="archive-brand-chip">个人</span>
         </div>
 
-        <div className="archive-rail__caption">CATALOGUE / VOL. 01</div>
-        <nav className="archive-nav" aria-label="我的音乐分区">
+        <nav className="archive-tabs" aria-label="个人页面分区">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
@@ -602,62 +600,37 @@ export function MusicArchivePage({ onExit }: { onExit: () => void }) {
               <button
                 key={item.id}
                 type="button"
-                className={`archive-nav__item${active ? ' is-active' : ''}`}
+                className={`archive-tab${active ? ' is-active' : ''}`}
                 aria-current={active ? 'page' : undefined}
                 onClick={() => chooseTab(item.id)}
               >
-                <span className="archive-nav__index">{item.index}</span>
-                <span className="archive-nav__label">
-                  <Icon size={17} strokeWidth={1.7} aria-hidden="true" />
-                  <span>
-                    <strong>{item.label}</strong>
-                    <small>{item.en}</small>
-                  </span>
-                </span>
-                <span className="archive-nav__count">{count === null ? '—' : pad2(count)}</span>
+                <Icon size={14} strokeWidth={1.8} aria-hidden="true" />
+                <span>{item.label}</span>
+                {count !== null ? <small>{pad2(count)}</small> : null}
               </button>
             );
           })}
         </nav>
 
-        <div className="archive-rail__note">
-          <span className="archive-rail__note-mark" aria-hidden="true">“</span>
-          <p>把舍不得跳过的，收入这间私人档案室。</p>
-        </div>
+        <label className="archive-search">
+          <Search size={15} strokeWidth={1.8} aria-hidden="true" />
+          <input
+            ref={searchRef}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={placeholder}
+            aria-label="搜索当前页面"
+          />
+          <kbd>Ctrl K</kbd>
+        </label>
 
-        <div className="archive-rail__foot">
-          <span className="archive-rail__status-dot" aria-hidden="true" />
-          <span>SAMPLE DATA · LOCAL ONLY</span>
-          <small>© 2027 TUNICATE / ARCHIVE</small>
-        </div>
-      </aside>
+        <button type="button" className="archive-exit-button" onClick={onExit}>
+          <ArrowLeft size={14} aria-hidden="true" />
+          <span>返回唱片机</span>
+        </button>
+      </header>
 
       <main className="archive-main">
-        <div className="archive-topbar">
-          <div className="archive-topbar__crumb">
-            <span className="archive-topbar__vol">VOL. 01</span>
-            <span className="archive-topbar__slash">/</span>
-            <span>{crumbLabel}</span>
-          </div>
-
-          <label className="archive-search">
-            <Search size={15} strokeWidth={1.8} aria-hidden="true" />
-            <input
-              ref={searchRef}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={placeholder}
-              aria-label="搜索当前页面"
-            />
-            <kbd>Ctrl K</kbd>
-          </label>
-
-          <button type="button" className="archive-exit-button" onClick={onExit}>
-            <ArrowLeft size={14} aria-hidden="true" />
-            <span>返回唱片机</span>
-          </button>
-        </div>
-
         <div className="archive-content">
           {detailPlaylist ? (
             <>

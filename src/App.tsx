@@ -541,7 +541,7 @@ function TunicateWorkspace() {
             className="hud-panel-button font-tech inline-flex items-center gap-1.5 rounded-[2px] px-3 py-1.5 text-[11px] font-semibold tracking-[0.06em] text-[var(--hud-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hud-focus-ring)]"
           >
             <LibraryBig className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>我的音乐</span>
+            <span>个人</span>
           </button>
 
           <button
